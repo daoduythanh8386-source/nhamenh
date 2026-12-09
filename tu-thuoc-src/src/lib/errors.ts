@@ -1,0 +1,42 @@
+// Đổi mã lỗi từ máy chủ sang câu tiếng Việt dễ hiểu. Mã không biết thì hiện nguyên văn để dễ báo lỗi.
+const MESSAGES: Record<string, string> = {
+  forbidden: 'Bạn không có quyền làm việc này.',
+  not_authenticated: 'Bạn cần đăng nhập lại.',
+  no_family: 'Tài khoản chưa thuộc gia đình nào.',
+  invalid_email: 'Email không hợp lệ.',
+  invalid_role: 'Vai trò không hợp lệ.',
+  already_in_a_family: 'Email này đã thuộc một gia đình khác.',
+  expired_on_receive: 'Thuốc đã hết hạn, không nhập vào kho.',
+  only_expired_stock: 'Chỉ còn thuốc đã hết hạn, không được dùng.',
+  insufficient_stock: 'Không đủ thuốc trong kho.',
+  invalid_qty: 'Số lượng không hợp lệ.',
+  unknown_unit: 'Đơn vị chưa được khai báo quy đổi cho thuốc này.',
+  reason_required: 'Cần ghi lý do.',
+  household_mismatch: 'Thuốc và kho không cùng gia đình.',
+  user_not_in_family: 'Tài khoản này không thuộc gia đình.',
+  family_member_not_found: 'Không tìm thấy hồ sơ gia phả.',
+  display_name_required: 'Cần nhập tên.',
+  invalid_alert_times: 'Giờ cảnh báo không hợp lệ (1 đến 6 mốc).',
+  same_cabinet: 'Kho nhận phải khác kho hiện tại.',
+  invalid_date: 'Ngày không hợp lệ.',
+  last_admin: 'Gia đình cần ít nhất một quản trị viên.',
+  qty_not_multiple_of_step: 'Số lượng phải là bội số của bước nhỏ nhất.',
+  'Invalid login credentials': 'Sai email hoặc mật khẩu.',
+  'User already registered': 'Email này đã có tài khoản. Hãy đăng nhập.',
+  'Failed to fetch': 'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.',
+};
+
+export function friendlyError(e: unknown): string {
+  const raw = e instanceof Error ? e.message : typeof e === 'object' && e && 'message' in e ? String((e as { message: unknown }).message) : String(e);
+  for (const [code, msg] of Object.entries(MESSAGES)) {
+    if (raw === code || raw.startsWith(code + ':') || raw.includes(code)) return msg;
+  }
+  if (/duplicate key/.test(raw)) return 'Dữ liệu bị trùng.';
+  if (/row-level security|permission denied/.test(raw)) return MESSAGES.forbidden;
+  return raw || 'Có lỗi xảy ra.';
+}
+
+export function unwrap<T>(r: { data: T | null; error: { message: string } | null }): T {
+  if (r.error) throw new Error(r.error.message);
+  return r.data as T;
+}

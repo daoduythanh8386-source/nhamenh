@@ -1,0 +1,108 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { Session } from '@supabase/supabase-js';
+import { configured, supabase } from './lib/supabase';
+import { enableCabinet, getContext, type Ctx } from './lib/api';
+import { cacheClear, cachedFetch } from './lib/cache';
+import { friendlyError } from './lib/errors';
+import { AppContext } from './ctx';
+import { ErrorBox, Loading, ToastProvider, useRoute } from './components/ui';
+import Login from './pages/Login';
+import Setup from './pages/Setup';
+import Home from './pages/Home';
+import Cabinets from './pages/Cabinets';
+import CabinetDetail from './pages/CabinetDetail';
+import Medicines from './pages/Medicines';
+import MedicineDetail from './pages/MedicineDetail';
+import Receive from './pages/Receive';
+import Members from './pages/Members';
+import MemberDetail from './pages/MemberDetail';
+import Prices from './pages/Prices';
+import Settings from './pages/Settings';
+
+export default function App() {
+  return <ToastProvider><Gate /></ToastProvider>;
+}
+
+function Gate() {
+  const [session, setSession] = useState<Session | null | undefined>(undefined);
+  useEffect(() => {
+    if (!configured) return;
+    supabase.auth.getSession().then(({ data }) => setSession(data.session));
+    const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
+    return () => data.subscription.unsubscribe();
+  }, []);
+
+  if (!configured) {
+    return <div className="center"><div className="card"><h2>Chưa cấu hình máy chủ</h2>
+      <p className="muted">Bản này chưa có địa chỉ Supabase (VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY). Xem README trong tu-thuoc-src.</p></div></div>;
+  }
+  if (session === undefined) return <div className="center"><Loading /></div>;
+  if (!session) return <Login />;
+  return <WithContext key={session.user.id} userId={session.user.id} />;
+}
+
+function WithContext({ userId }: { userId: string }) {
+  const [ctx, setCtx] = useState<Ctx | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [n, setN] = useState(0);
+  const reload = useCallback(() => setN((x) => x + 1), []);
+  const signOut = useCallback(async () => { await cacheClear(); await supabase.auth.signOut(); }, []);
+
+  useEffect(() => {
+    let alive = true;
+    setErr(null);
+    (async () => {
+      let r = await cachedFetch(`ctx:${userId}`, getContext);
+      // Tủ thuốc đã bật nhưng mình chưa có hồ sơ (mới vào gia đình): tự thêm hồ sơ của mình.
+      if (!r.offline && r.data.cabinet_enabled && !r.data.member_id) {
+        await enableCabinet();
+        r = await cachedFetch(`ctx:${userId}`, getContext);
+      }
+      if (alive) setCtx(r.data);
+    })().catch((e) => alive && setErr(friendlyError(e)));
+    return () => { alive = false; };
+  }, [userId, n]);
+
+  const value = useMemo(() => (ctx ? { ctx, reload, signOut } : null), [ctx, reload, signOut]);
+  if (err) return <div className="center"><div className="card"><ErrorBox msg={err} retry={reload} /><button className="btn" onClick={signOut}>Đăng xuất</button></div></div>;
+  if (!value) return <div className="center"><Loading /></div>;
+  if (!value.ctx.family_id || !value.ctx.cabinet_enabled || !value.ctx.member_id) return <AppContext.Provider value={value}><Setup /></AppContext.Provider>;
+  return <AppContext.Provider value={value}><Shell /></AppContext.Provider>;
+}
+
+const NAV = [
+  { path: '', label: 'Tổng quan', ico: '🏠' },
+  { path: 'kho', label: 'Kho', ico: '🗄️' },
+  { path: 'thuoc', label: 'Thuốc', ico: '💊' },
+  { path: 'thanh-vien', label: 'Thành viên', ico: '👪' },
+  { path: 'cai-dat', label: 'Khác', ico: '⚙️' },
+];
+
+function Shell() {
+  const r = useRoute();
+  const [a, b] = r;
+  let page;
+  switch (a) {
+    case undefined: page = <Home />; break;
+    case 'kho': page = b ? <CabinetDetail id={b} /> : <Cabinets />; break;
+    case 'thuoc': page = b ? <MedicineDetail id={b} /> : <Medicines />; break;
+    case 'nhap-kho': page = <Receive />; break;
+    case 'thanh-vien': page = b ? <MemberDetail id={b} /> : <Members />; break;
+    case 'gia': page = <Prices />; break;
+    case 'cai-dat': page = <Settings />; break;
+    default: page = <Home />;
+  }
+  const active = a === 'nhap-kho' ? 'kho' : a === 'gia' ? 'cai-dat' : a ?? '';
+  return (
+    <div className="app">
+      {page}
+      <nav className="nav" aria-label="Điều hướng chính"><div className="nav-inner">
+        {NAV.map((n) => (
+          <a key={n.path} href={`#/${n.path}`} className={active === n.path ? 'active' : ''} aria-current={active === n.path ? 'page' : undefined}>
+            <span className="ico" aria-hidden="true">{n.ico}</span>{n.label}
+          </a>
+        ))}
+      </div></nav>
+    </div>
+  );
+}
