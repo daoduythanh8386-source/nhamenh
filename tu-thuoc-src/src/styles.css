@@ -104,3 +104,5 @@ table.tbl th, table.tbl td { text-align: left; padding: 8px 6px; border-top: 1px
 table.tbl th { color: var(--slate-500); font-weight: 600; font-size: 0.78rem; border-top: 0; }
 .num { text-align: right !important; font-variant-numeric: tabular-nums; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.topbar .btn { background: rgb(255 255 255 / 0.2); color: #fff; }
+.topbar .btn:hover { background: rgb(255 255 255 / 0.3); }
