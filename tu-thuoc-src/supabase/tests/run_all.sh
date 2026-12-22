@@ -13,6 +13,7 @@ run_db
 $P -d tuthuoc -f supabase/tests/test_tu_thuoc.sql
 $P -d tuthuoc -f supabase/tests/test_nha_toi_core.sql
 $P -d tuthuoc -f supabase/tests/test_dot_a.sql
+$P -d tuthuoc -f supabase/tests/test_dot_b.sql
 run_db
 $P -d tuthuoc -f supabase/tests/test_tu_thuoc.sql >/dev/null
 bash supabase/tests/test_concurrency.sh | tail -1

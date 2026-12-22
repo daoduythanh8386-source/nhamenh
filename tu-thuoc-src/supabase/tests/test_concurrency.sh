@@ -2,7 +2,7 @@
 # Kiểm thử 10.4: hai máy gửi ghi nhận CÙNG MỘT lần uống ĐỒNG THỜI (2 kết nối song song).
 # Chạy sau test_tu_thuoc.sql trên cùng database.
 P="psql -h /tmp/pg -p 54329 -U postgres -d tuthuoc -qtA"
-EV=$($P -c "select t.ev('Mẹ','Sáng',4)")
+EV=$($P -c "select t.ev('Mẹ','Tối',3)")
 BEFORE=$($P -c "select t.stock('Thuốc A','Ngăn của Mẹ')")
 for i in 1 2 3 4 5; do
   U=$([ $((i % 2)) -eq 0 ] && echo 00000000-0000-0000-0000-0000000000b0 || echo 00000000-0000-0000-0000-0000000000a0)

@@ -58,7 +58,8 @@ language sql security definer as $$
   select e.id from medicine.dose_events e join medicine.regimen_slots s on s.id = e.regimen_slot_id
   join medicine.regimens r on r.id = s.regimen_id join medicine.members m on m.id = e.member_id
   join medicine.medicines md on md.id = r.medicine_id
-  where m.display_name = p_member and s.label = p_label and e.scheduled_date = current_date + p_day and md.name = p_med $$;
+  where m.display_name = p_member and s.label = p_label and e.scheduled_date = current_date + p_day - 3 and md.name = p_med $$;
+-- t.ev(…, ngày 0..3) trỏ tới 3 ngày trước..hôm nay: từ đợt B không được ghi trước liều của ngày chưa tới.
 create function t.stock(p_med text, p_cab text) returns numeric language sql security definer as $$
   select medicine.available_qty(m.id, c.id, current_date, true) from medicine.medicines m, medicine.cabinets c
   where m.name = p_med and c.name = p_cab $$;
@@ -142,6 +143,8 @@ select t.ok('06.2 Sinh lịch 7 ngày: Mẹ 14 lần, Con 7 lần, Bà 7 lần (
   (select count(*) from medicine.dose_events where member_id=:mME) = 14 and (select count(*) from medicine.dose_events where member_id=:mCON) = 7
   and (select count(*) from medicine.dose_events where member_id=:mBA) = 7);
 select t.ok('06.3 Sinh lịch lần 2 không tạo trùng', medicine.generate_dose_events('10000000-0000-0000-0000-000000000001', current_date, current_date + 6) = 0);
+-- Dời lịch thử nghiệm lùi 3 ngày (quyền quản trị CSDL) để các lần 'ngày 0..3' đều đã tới.
+update medicine.dose_events set scheduled_date = scheduled_date - 3, scheduled_at = scheduled_at - interval '3 days';
 select t.ok('05.1 Hai người dùng chung một thuốc ở kho chung: mức dùng/ngày cộng dồn',
   medicine.daily_usage(:A, :cCHUNG) = (select (3*1 + 4*2)/7.0 + 1), 'mức dùng = ' || round(medicine.daily_usage(:A, :cCHUNG), 3));
 
