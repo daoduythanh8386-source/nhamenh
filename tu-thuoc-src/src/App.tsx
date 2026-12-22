@@ -6,6 +6,7 @@ import { cacheClear, cachedFetch } from './lib/cache';
 import { friendlyError } from './lib/errors';
 import { AppContext, useApp } from './ctx';
 import { DbBlockedBanner, ErrorBoundary, ErrorBox, Loading, ToastProvider, useRoute, useToast } from './components/ui';
+import { Icon, type IconName } from './components/icons';
 import Login from './pages/Login';
 import Setup from './pages/Setup';
 import Home from './pages/Home';
@@ -83,13 +84,13 @@ function WithContext({ userId }: { userId: string }) {
   return <AppContext.Provider value={value}><Shell /></AppContext.Provider>;
 }
 
-const NAV = [
-  { path: '', label: 'Tổng quan', ico: '🏠' },
-  { path: 'hom-nay', label: 'Lịch uống', ico: '⏰' },
-  { path: 'kho', label: 'Kho', ico: '🗄️' },
-  { path: 'thuoc', label: 'Thuốc', ico: '💊' },
-  { path: 'thanh-vien', label: 'Người nhà', ico: '👪' },
-  { path: 'cai-dat', label: 'Khác', ico: '⚙️' },
+const NAV: { path: string; label: string; ico: IconName }[] = [
+  { path: '', label: 'Tổng quan', ico: 'home' },
+  { path: 'hom-nay', label: 'Lịch uống', ico: 'clock' },
+  { path: 'kho', label: 'Kho', ico: 'cabinet' },
+  { path: 'thuoc', label: 'Thuốc', ico: 'pill' },
+  { path: 'thanh-vien', label: 'Người nhà', ico: 'users' },
+  { path: 'cai-dat', label: 'Khác', ico: 'more' },
 ];
 
 function Shell() {
@@ -126,7 +127,7 @@ function Shell() {
       <nav className="nav" aria-label="Điều hướng chính"><div className="nav-inner">
         {NAV.map((n) => (
           <a key={n.path} href={`#/${n.path}`} className={active === n.path ? 'active' : ''} aria-current={active === n.path ? 'page' : undefined}>
-            <span className="ico" aria-hidden="true">{n.ico}</span>{n.label}
+            <span className="ico" aria-hidden="true"><Icon name={n.ico} size={22} /></span>{n.label}
           </a>
         ))}
       </div></nav>

@@ -5,7 +5,8 @@ import { friendlyError } from '../lib/errors';
 import { useQuery } from '../lib/useQuery';
 import { useCabinets, useExpiry, useMedicines, useStock } from '../lib/data';
 import { fmtDate, fmtNum, todayISO, daysBetween } from '../lib/format';
-import { ErrorBox, Loading, Page, Stale, useOnline, useToast } from '../components/ui';
+import { ErrorBox, Loading, Page, SecTitle, Stale, useOnline, useToast } from '../components/ui';
+import { Icon } from '../components/icons';
 
 export default function Home() {
   const { ctx } = useApp();
@@ -16,24 +17,28 @@ export default function Home() {
   const err = meds.error || cabs.error || stock.error || exp.error;
 
   return (
-    <Page title={`Chào ${ctx.display_name ?? ''}`}>
+    <Page title="Tủ thuốc gia đình" sub={ctx.family_name ?? undefined}>
       <Stale offline={meds.offline || stock.offline} at={stock.at} />
       {err && <ErrorBox msg={err} retry={() => { meds.reload(); stock.reload(); exp.reload(); cabs.reload(); }} />}
-      <div className="stats">
-        <a className="stat" href="#/thuoc" style={{ textDecoration: 'none', color: 'inherit' }}><div className="v">{meds.data?.length ?? '–'}</div><div className="l">Loại thuốc</div></a>
-        <a className="stat" href="#/kho" style={{ textDecoration: 'none', color: 'inherit' }}><div className="v">{cabs.data?.length ?? '–'}</div><div className="l">Kho bạn xem được</div></a>
-        <div className="stat"><div className="v" style={{ color: expiring.length ? 'var(--amber-600)' : undefined }}>{exp.data ? expiring.length : '–'}</div><div className="l">Lô sắp hết hạn ({ctx.settings?.expiry_warn_days ?? 30} ngày)</div></div>
-        <div className="stat"><div className="v" style={{ color: expired.length ? 'var(--red-600)' : undefined }}>{exp.data ? expired.length : '–'}</div><div className="l">Lô đã hết hạn</div></div>
+      <div className="hero">
+        <span className="d">{new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' })}</span>
+        <h2>Chào {ctx.display_name ?? ''}</h2>
       </div>
-      <div className="row wrap">
-        <a className="btn primary" href="#/nhap-kho">＋ Nhập kho</a>
-        <a className="btn" href="#/thuoc?moi=1">＋ Thêm thuốc</a>
-        <a className="btn" href="#/hom-nay">⏰ Lịch uống hôm nay</a>
+      <div className="actions">
+        <a className="action" href="#/hom-nay"><span className="ic"><Icon name="clock" size={22} /></span>Lịch uống hôm nay</a>
+        <a className="action alt" href="#/nhap-kho"><span className="ic"><Icon name="box" size={22} /></span>Nhập kho</a>
+        <a className="action alt" href="#/thuoc?moi=1"><span className="ic"><Icon name="plus" size={22} /></span>Thêm thuốc</a>
+      </div>
+      <div className="stats">
+        <a className="stat" href="#/thuoc"><span className="ic"><Icon name="pill" size={18} /></span><div className="v">{meds.data?.length ?? '–'}</div><div className="l">Loại thuốc</div></a>
+        <a className="stat" href="#/kho"><span className="ic blue"><Icon name="cabinet" size={18} /></span><div className="v">{cabs.data?.length ?? '–'}</div><div className="l">Kho bạn xem được</div></a>
+        <div className={`stat${expiring.length ? '' : ''}`}><span className="ic amber"><Icon name="calendar" size={18} /></span><div className="v" style={{ color: expiring.length ? 'var(--amber-600)' : undefined }}>{exp.data ? expiring.length : '–'}</div><div className="l">Lô sắp hết hạn ({ctx.settings?.expiry_warn_days ?? 30} ngày)</div></div>
+        <div className={`stat${expired.length ? ' alarm' : ''}`}><span className="ic red"><Icon name="alert" size={18} /></span><div className="v" style={{ color: expired.length ? 'var(--red-600)' : undefined }}>{exp.data ? expired.length : '–'}</div><div className="l">Lô đã hết hạn</div></div>
       </div>
       {(meds.loading && !meds.data) && <Loading />}
       {expired.length > 0 && (
         <section className="card" aria-labelledby="h-expired">
-          <h2 id="h-expired">Đã hết hạn: không được dùng</h2>
+          <SecTitle icon="alert" tone="red" id="h-expired">Đã hết hạn: không được dùng</SecTitle>
           <div className="list">{expired.map((x) => (
             <div key={x.batch_id} className="row between"><div className="grow"><b>{x.medicine_name}</b><div className="muted">{x.cabinet_name} · còn {fmtNum(x.available)}</div></div>
               <span className="badge red">Hết hạn {fmtDate(x.effective_expiry)}</span></div>
@@ -43,7 +48,7 @@ export default function Home() {
       )}
       {expiring.length > 0 && (
         <section className="card" aria-labelledby="h-expiring">
-          <h2 id="h-expiring">Sắp hết hạn</h2>
+          <SecTitle icon="calendar" tone="amber" id="h-expiring">Sắp hết hạn</SecTitle>
           <div className="list">{expiring.map((x) => (
             <div key={x.batch_id} className="row between"><div className="grow"><b>{x.medicine_name}</b><div className="muted">{x.cabinet_name} · còn {fmtNum(x.available)}</div></div>
               <span className="badge amber">còn {daysBetween(today, x.effective_expiry)} ngày</span></div>
@@ -76,7 +81,7 @@ function LowStockCard() {
   };
   return (
     <section className="card" aria-labelledby="h-low">
-      <h2 id="h-low">Thuốc sắp hết</h2>
+      <SecTitle icon="box" tone="amber" id="h-low">Thuốc sắp hết</SecTitle>
       <div className="list">{list.map((x) => (
         <div key={x.medicine_id + x.cabinet_id} className="dose">
           <div className="row between">

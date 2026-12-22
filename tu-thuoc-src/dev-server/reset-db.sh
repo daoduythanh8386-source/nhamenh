@@ -5,6 +5,7 @@ cd "$(dirname "$0")/.."
 DB=${PGDATABASE:-tuthuoc_dev}
 export PGOPTIONS="-c client_min_messages=warning"
 P="psql -h /tmp/pg -p 54329 -U postgres -v ON_ERROR_STOP=1 -q"
+rm -rf /tmp/tu-thuoc-storage
 $P -c "drop database if exists $DB with (force)" -c "create database $DB"
 $P -d $DB -f dev-server/auth_shim_local_only.sql >/dev/null
 for f in supabase/migrations/*.sql; do $P -d $DB -f "$f" >/dev/null; done

@@ -3,7 +3,12 @@ import { useApp } from '../ctx';
 import { requestTestPush, updateSettings } from '../lib/api';
 import { disablePush, enablePush, pushState, type PushState } from '../lib/push';
 import { friendlyError } from '../lib/errors';
-import { Field, Page, useOnline, useToast } from '../components/ui';
+import { Field, Page, SecTitle, useOnline, useToast } from '../components/ui';
+import { Icon, type IconName } from '../components/icons';
+
+function LinkRow({ href, icon, children }: { href: string; icon: IconName; children: string }) {
+  return <a className="item" href={href}><span className="sec-title"><span className="ic"><Icon name={icon} size={18} /></span></span><b className="grow">{children}</b><Icon name="chevron" size={18} style={{ color: 'var(--slate-400)' }} /></a>;
+}
 
 export default function Settings() {
   const { ctx, reload, signOut } = useApp();
@@ -26,23 +31,23 @@ export default function Settings() {
   const standalone = typeof window !== 'undefined' && (window.matchMedia?.('(display-mode: standalone)').matches || (navigator as unknown as { standalone?: boolean }).standalone);
 
   return (
-    <Page title="Khác">
+    <Page title="Khác" sub={ctx.family_name ?? undefined}>
       <div className="card tight">
-        <h2>Tài khoản</h2>
+        <SecTitle icon="user">Tài khoản</SecTitle>
         <p>{ctx.display_name} · {ctx.email}</p>
         <p className="muted">Gia đình: {ctx.family_name} · {ctx.is_admin ? 'Quản trị viên' : 'Thành viên'}</p>
         <a href={`#/thanh-vien/${ctx.member_id}`}>Hồ sơ của tôi</a>
       </div>
       <div className="card tight links">
-        <a className="item" href="#/bao-cao"><b className="grow">Báo cáo uống thuốc và chi tiêu</b><span>›</span></a>
-        <a className="item" href="#/gia"><b className="grow">Giá thuốc</b><span>›</span></a>
-        {ctx.is_admin && <a className="item" href="#/sao-luu"><b className="grow">Sao lưu và khôi phục</b><span>›</span></a>}
-        {ctx.is_admin && <a className="item" href="#/nhat-ky"><b className="grow">Nhật ký hoạt động</b><span>›</span></a>}
-        <a className="item" href="#/huong-dan"><b className="grow">Hướng dẫn cài đặt và sử dụng</b><span>›</span></a>
+        <LinkRow href="#/bao-cao" icon="chart">Báo cáo uống thuốc và chi tiêu</LinkRow>
+        <LinkRow href="#/gia" icon="tag">Giá thuốc</LinkRow>
+        {ctx.is_admin && <LinkRow href="#/sao-luu" icon="shield">Sao lưu và khôi phục</LinkRow>}
+        {ctx.is_admin && <LinkRow href="#/nhat-ky" icon="list">Nhật ký hoạt động</LinkRow>}
+        <LinkRow href="#/huong-dan" icon="book">Hướng dẫn cài đặt và sử dụng</LinkRow>
       </div>
       <NotifyCard />
       <div className="card">
-        <h2>Cảnh báo của gia đình</h2>
+        <SecTitle icon="sliders">Cảnh báo của gia đình</SecTitle>
         <div className="grid2">
           <Field label="Báo sắp hết trước (ngày)"><input className="input" inputMode="numeric" value={low} disabled={!ctx.is_admin} onChange={(e) => setLow(e.target.value)} /></Field>
           <Field label="Báo sắp hết hạn trước (ngày)"><input className="input" inputMode="numeric" value={warn} disabled={!ctx.is_admin} onChange={(e) => setWarn(e.target.value)} /></Field>
@@ -53,7 +58,7 @@ export default function Settings() {
       </div>
       {!standalone && (
         <div className="card tight">
-          <h2>Cài lên màn hình chính</h2>
+          <SecTitle icon="download">Cài lên màn hình chính</SecTitle>
           <p className="muted">Mở nhanh như một ứng dụng, và cần thiết để iPhone nhận thông báo. <a href="#/huong-dan">Xem cách cài</a>.</p>
         </div>
       )}
@@ -88,7 +93,7 @@ function NotifyCard() {
   };
   return (
     <div className="card tight" aria-labelledby="h-notify">
-      <h2 id="h-notify">Thông báo trên máy này</h2>
+      <SecTitle icon="bell" id="h-notify">Thông báo trên máy này</SecTitle>
       <p className="muted small">Nhắc đến giờ dùng thuốc, việc được giao, việc quá giờ, thuốc sắp hết (vào giờ của gia đình) và thuốc hết hạn. Mỗi máy bật riêng. Thông báo có thể đến chậm tới khoảng 5 phút.</p>
       {state && <p className={state === 'on' ? 'alert ok' : state === 'off' ? '' : 'alert warn'}>{STATE_TEXT[state]}</p>}
       <div className="row wrap">

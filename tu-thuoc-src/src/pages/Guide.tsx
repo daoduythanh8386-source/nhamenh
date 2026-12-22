@@ -1,11 +1,11 @@
-import { Page } from '../components/ui';
+import { Page, SecTitle } from '../components/ui';
 
 // Hướng dẫn cài đặt và dùng hằng ngày. Chỉ nói những gì app làm được thật.
 export default function Guide() {
   return (
     <Page title="Hướng dẫn" back="cai-dat">
       <div className="card guide">
-        <h2>Cài lên màn hình chính</h2>
+        <SecTitle icon="download">Cài lên màn hình chính</SecTitle>
         <h3>Android (Chrome)</h3>
         <ol>
           <li>Mở Tủ thuốc bằng Chrome, đăng nhập.</li>
@@ -23,7 +23,7 @@ export default function Guide() {
       </div>
 
       <div className="card guide">
-        <h2>Bật thông báo</h2>
+        <SecTitle icon="bell">Bật thông báo</SecTitle>
         <ol>
           <li>Vào <b>Khác</b> → <b>Bật thông báo</b>, cho phép khi trình duyệt hỏi.</li>
           <li>Bấm <b>Gửi thông báo thử</b>. Thông báo đến trong vòng 5 phút.</li>
@@ -35,7 +35,7 @@ export default function Guide() {
       </div>
 
       <div className="card guide">
-        <h2>Bắt đầu cho gia đình</h2>
+        <SecTitle icon="check">Bắt đầu cho gia đình</SecTitle>
         <ol>
           <li><b>Thuốc</b> → Thêm: tên, đơn vị nhỏ nhất (viên, gói, ml), liều nhỏ nhất (ví dụ nửa viên), quy đổi hộp/vỉ.</li>
           <li><b>Kho</b> → Nhập kho: chọn thuốc, kho, hạn dùng, số lượng, giá (nếu muốn theo dõi chi tiêu).</li>
@@ -46,7 +46,7 @@ export default function Guide() {
       </div>
 
       <div className="card guide">
-        <h2>Khi mất mạng</h2>
+        <SecTitle icon="alert" tone="amber">Khi mất mạng</SecTitle>
         <ul>
           <li>Vẫn xem được dữ liệu đã mở trước đó trên máy này.</li>
           <li>Ghi nhận liều vẫn làm được: lưu trên máy và tự gửi khi có mạng, không bị trừ kho hai lần.</li>
@@ -55,7 +55,7 @@ export default function Guide() {
       </div>
 
       <div className="card guide">
-        <h2>Giữ dữ liệu an toàn</h2>
+        <SecTitle icon="shield" tone="blue">Giữ dữ liệu an toàn</SecTitle>
         <ul>
           <li>Quản trị viên vào <b>Khác</b> → <b>Sao lưu và khôi phục</b>, tải bản sao lưu mỗi tuần và cất ở nơi khác.</li>
           <li>Không chia sẻ mật khẩu. Mỗi người nhà dùng tài khoản riêng để biết ai đã cho uống.</li>

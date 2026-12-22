@@ -6,7 +6,8 @@ import { friendlyError } from '../lib/errors';
 import { fmtDate, fmtMoney, fmtNum, parseNum, todayISO } from '../lib/format';
 import { describe } from '../lib/units';
 import MedicineForm from '../components/MedicineForm';
-import { ErrorBox, Field, Loading, Modal, Page, Stale, useOnline, useToast } from '../components/ui';
+import { ErrorBox, Field, Loading, Modal, Page, SecTitle, Stale, useOnline, useToast } from '../components/ui';
+import { PhotoGallery } from '../components/Photos';
 
 export default function MedicineDetail({ id }: { id: string }) {
   const { ctx } = useApp();
@@ -29,7 +30,7 @@ export default function MedicineDetail({ id }: { id: string }) {
     <Page title={m.name} back="thuoc" actions={online ? <button className="btn sm" onClick={() => setEditing(true)}>Sửa</button> : undefined}>
       <Stale offline={meds.offline} at={meds.at} />
       <section className="card tight">
-        <div className="row between"><h2>Tồn còn hạn</h2><b>{fmtNum(total)} {m.base_unit}</b></div>
+        <SecTitle icon="box" right={<b>{fmtNum(total)} {m.base_unit}</b>}>Tồn còn hạn</SecTitle>
         {myConvs.length > 0 && total > 0 && <p className="muted">≈ {describe(total, m.base_unit, myConvs)}</p>}
         <div className="list">
           {(cabs.data ?? []).map((c) => {
@@ -40,8 +41,10 @@ export default function MedicineDetail({ id }: { id: string }) {
         <a className="btn primary" href={`#/nhap-kho?thuoc=${id}`}>＋ Nhập kho thuốc này</a>
       </section>
 
+      <PhotoGallery medicineId={id} medicineName={m.name} />
+
       <section className="card tight">
-        <h2>Thông tin</h2>
+        <SecTitle icon="book">Thông tin</SecTitle>
         <Info label="Hoạt chất" v={m.active_ingredient} />
         <Info label="Hàm lượng" v={m.strength} />
         <Info label="Dạng bào chế" v={m.dosage_form} />

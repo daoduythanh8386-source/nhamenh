@@ -4,7 +4,7 @@ import { backupStatus, downloadBackup, getAutoBackup, listAutoBackups, restoreHo
 import { friendlyError } from '../lib/errors';
 import { todayISO } from '../lib/format';
 import { saveFile } from '../lib/download';
-import { ErrorBox, Page, useOnline, useToast } from '../components/ui';
+import { ErrorBox, Page, SecTitle, useOnline, useToast } from '../components/ui';
 
 const TABLE: Record<string, string> = {
   members: 'Thành viên', member_permissions: 'Quyền xem', health_profiles: 'Hồ sơ sức khoẻ', cabinets: 'Kho', medicines: 'Thuốc',
@@ -68,7 +68,7 @@ export default function Backup() {
     <Page title="Sao lưu và khôi phục" back="cai-dat">
       {err && <ErrorBox msg={err} />}
       <div className="card">
-        <h2>Tải bản sao lưu về máy</h2>
+        <SecTitle icon="download">Tải bản sao lưu về máy</SecTitle>
         <p className="muted">Toàn bộ dữ liệu Tủ thuốc của gia đình trong một tệp. Nên tải mỗi tuần và cất ở nơi khác (Google Drive, máy tính).
           Đây là cách duy nhất giữ được dữ liệu nếu chẳng may mất cả tài khoản máy chủ.</p>
         <p>Lần tải gần nhất: <b>{when(st?.last_download ?? null)}</b></p>
@@ -78,7 +78,7 @@ export default function Backup() {
       </div>
 
       <div className="card">
-        <h2>Bản tự động hằng tuần</h2>
+        <SecTitle icon="calendar" tone="blue">Bản tự động hằng tuần</SecTitle>
         <p className="muted">Máy chủ tự chụp một bản vào đêm Chủ nhật và giữ 8 bản gần nhất, để cứu khi lỡ tay. Các bản này nằm cùng máy chủ nên không thay được bản tải về máy.</p>
         {autos.length === 0 && <p className="muted">Chưa có bản tự động nào (bản đầu tiên sẽ có vào đêm Chủ nhật tới).</p>}
         {autos.map((b) => (
@@ -91,7 +91,7 @@ export default function Backup() {
       </div>
 
       <div className="card">
-        <h2>Khôi phục</h2>
+        <SecTitle icon="shield" tone="amber">Khôi phục</SecTitle>
         <p className="muted">Chỉ <b>thêm lại những gì đang thiếu</b> so với bản sao lưu. Không sửa, không xoá dữ liệu đang có, nên không thể làm trừ kho hay ghi liều hai lần. Luôn xem trước rồi mới khôi phục.</p>
         <label className="field">Chọn tệp sao lưu (.json)
           <input type="file" accept="application/json,.json" disabled={busy || !online} onChange={(e) => pick(e.target.files?.[0])} />

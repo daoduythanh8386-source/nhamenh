@@ -370,8 +370,8 @@ select t.err('16c Không sửa được sổ cái', $$update medicine.stock_move
 
 -- ========== 19: Sao lưu (xuất) ==========
 select t.login(:BO); set role authenticated;
-select t.ok('19.1 Admin xuất được bản sao lưu JSON đủ 17 nhóm dữ liệu',
-  (select count(*) from jsonb_object_keys(medicine.export_household('10000000-0000-0000-0000-000000000001')->'data')) = 17,
+select t.ok('19.1 Admin xuất được bản sao lưu JSON đủ 18 nhóm dữ liệu (thêm danh sách ảnh)',
+  (select count(*) from jsonb_object_keys(medicine.export_household('10000000-0000-0000-0000-000000000001')->'data')) = 18,
   'kích thước ' || length(medicine.export_household('10000000-0000-0000-0000-000000000001')::text) || ' ký tự');
 reset role;
 select t.login(:CON); set role authenticated;

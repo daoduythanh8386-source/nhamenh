@@ -1,3 +1,4 @@
+import { Thumb, usePhotos } from '../components/Photos';
 import { useState } from 'react';
 import { useApp } from '../ctx';
 import { useMedicines, useStock, totals } from '../lib/data';
@@ -12,6 +13,12 @@ export default function Medicines() {
   const [adding, setAdding] = useState(hashQuery().get('moi') === '1');
   const { byMed } = totals(stock.data, todayISO());
   const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase();
+  const photos = usePhotos();
+  // Ảnh đại diện: ưu tiên ảnh hộp thuốc, sau đó ảnh bất kỳ (trừ hoá đơn).
+  const firstPhoto = (id: string) => {
+    const ps = (photos.data ?? []).filter((p) => p.medicine_id === id && p.kind !== 'invoice');
+    return ps.find((p) => p.kind === 'box') ?? ps[0];
+  };
   const list = (meds.data ?? []).filter((m) => !q || norm(`${m.name} ${m.active_ingredient ?? ''}`).includes(norm(q)));
 
   return (
@@ -25,6 +32,7 @@ export default function Medicines() {
           const n = byMed.get(m.id) ?? 0;
           return (
             <a key={m.id} className="item" href={`#/thuoc/${m.id}`}>
+              <Thumb photo={firstPhoto(m.id)} />
               <div className="grow"><b>{m.name}</b>{m.strength && <span className="muted"> · {m.strength}</span>}
                 <div className="muted">{m.active_ingredient || m.dosage_form || ''}</div></div>
               <span className={`badge ${n === 0 ? 'red' : m.min_stock != null && n < m.min_stock ? 'amber' : 'green'}`}>{fmtNum(n)} {m.base_unit}</span>

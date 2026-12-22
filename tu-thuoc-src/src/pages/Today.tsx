@@ -103,10 +103,10 @@ export default function Today() {
               const canAct = d.can_log && d.status === 'pending' && !queued && date <= today;
               return (
                 <div key={d.dose_event_id} className="dose">
-                  <div className="row between">
+                  <div className="row between dose-row">
+                    <div className="dose-time"><b>{hhmm(d.scheduled_at)}</b><span>{d.slot_label}</span></div>
                     <div className="grow">
-                      <strong>{hhmm(d.scheduled_at)} · {d.slot_label}</strong>
-                      <div>{d.medicine_name}: <strong>{fmtNum(d.planned_qty)} {d.base_unit}</strong></div>
+                      <div className="dose-med">{d.medicine_name}: <strong>{fmtNum(d.planned_qty)} {d.base_unit}</strong></div>
                       <div className="muted small">
                         Lấy từ {d.cabinet_name ?? 'kho bạn không xem được'}
                         {d.available != null && ` · còn ${fmtNum(d.available)} ${d.base_unit}`}

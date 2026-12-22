@@ -59,6 +59,9 @@ export function friendlyError(e: unknown): string {
     if (raw === code || raw.startsWith(code + ':') || raw.includes(code)) return msg;
   }
   if (/duplicate key/.test(raw)) return 'Dữ liệu bị trùng.';
+  if (/Bucket not found/i.test(raw)) return 'Kho ảnh chưa được bật trên máy chủ. Cần chạy bản cập nhật ảnh trên Supabase.';
+  if (/exceeded the maximum allowed size|Payload too large/i.test(raw)) return 'Ảnh quá lớn (tối đa 10 MB).';
+  if (/mime type .* is not supported/i.test(raw)) return 'Chỉ nhận ảnh JPEG, PNG hoặc WebP.';
   if (/row-level security|permission denied/.test(raw)) return MESSAGES.forbidden;
   return raw || 'Có lỗi xảy ra.';
 }

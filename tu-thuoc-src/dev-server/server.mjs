@@ -7,6 +7,8 @@
 import http from 'node:http';
 import crypto from 'node:crypto';
 import pg from 'pg';
+import fs from 'node:fs';
+import pathMod from 'node:path';
 
 const PORT = Number(process.env.PORT || 54321);
 const SECRET = process.env.JWT_SECRET || 'chi-dung-khi-phat-trien';
@@ -54,7 +56,7 @@ function send(res, status, body, extra = {}) {
     'Content-Type': 'application/json; charset=utf-8',
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Headers': '*',
-    'Access-Control-Allow-Methods': 'GET,POST,PATCH,DELETE,OPTIONS',
+    'Access-Control-Allow-Methods': 'GET,POST,PUT,PATCH,DELETE,OPTIONS',
     'Access-Control-Expose-Headers': 'Content-Range',
     ...extra,
   });
@@ -256,12 +258,107 @@ async function rest(req, res, name, url) {
   }
 }
 
+
+// ---------- Storage (giống Supabase Storage, phần app dùng: tải lên, đường dẫn có chữ ký, xoá) ----------
+// Quyền kiểm tra bằng RLS thật trên bảng storage.objects; tệp lưu ở thư mục tạm trên máy.
+const STORE = process.env.STORAGE_DIR || '/tmp/tu-thuoc-storage';
+async function rawBody(req) { const ch = []; for await (const c of req) ch.push(c); return Buffer.concat(ch); }
+const safePath = (b, n) => {
+  const f = pathMod.resolve(STORE, b, n);
+  if (!f.startsWith(pathMod.resolve(STORE) + pathMod.sep)) throw Object.assign(new Error('đường dẫn không hợp lệ'), { status: 400 });
+  return f;
+};
+async function storage(req, res, path, url) {
+  const claims = verify((req.headers.authorization || '').replace(/^Bearer /, ''));
+  const stErr = (status, message) => send(res, status, { statusCode: String(status), error: message, message });
+  try {
+    let m;
+    if (req.method === 'GET' && (m = path.match(/^object\/sign\/([^/]+)\/(.+)$/))) {
+      const tok = verify(url.searchParams.get('token'));
+      const name = decodeURIComponent(m[2]);
+      if (!tok || tok.url !== `${m[1]}/${name}`) return stErr(400, 'InvalidSignature');
+      const f = safePath(m[1], name);
+      if (!fs.existsSync(f)) return stErr(404, 'not_found');
+      res.writeHead(200, { 'Content-Type': tok.type || 'application/octet-stream', 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'private, max-age=3600' });
+      return fs.createReadStream(f).pipe(res);
+    }
+    if (!claims) return stErr(401, 'Unauthorized');
+    if (req.method === 'POST' && (m = path.match(/^object\/sign\/([^/]+)\/(.+)$/))) {
+      const b = m[1], name = decodeURIComponent(m[2]);
+      const body = await readBody(req);
+      const row = await withRole(claims, async (c) => (await c.query('select metadata from storage.objects where bucket_id = $1 and name = $2', [b, name])).rows[0]);
+      if (!row) return stErr(400, 'Object not found');
+      const now = Math.floor(Date.now() / 1000);
+      const token = sign({ url: `${b}/${name}`, type: row.metadata?.mimetype, iat: now, exp: now + Number(body?.expiresIn || 60) });
+      return send(res, 200, { signedURL: `/object/sign/${b}/${encodeURI(name)}?token=${token}` });
+    }
+    if (req.method === 'POST' && (m = path.match(/^object\/sign\/([^/]+)$/))) {
+      const b = m[1]; const body = await readBody(req);
+      const rows = await withRole(claims, async (c) => (await c.query('select name, metadata from storage.objects where bucket_id = $1 and name = any($2)', [b, body.paths])).rows);
+      const now = Math.floor(Date.now() / 1000);
+      return send(res, 200, body.paths.map((p) => {
+        const r = rows.find((x) => x.name === p);
+        if (!r) return { path: p, error: 'Either the object does not exist or you do not have access to it', signedURL: null };
+        const token = sign({ url: `${b}/${p}`, type: r.metadata?.mimetype, iat: now, exp: now + Number(body.expiresIn || 60) });
+        return { path: p, error: null, signedURL: `/object/sign/${b}/${encodeURI(p)}?token=${token}` };
+      }));
+    }
+    if (req.method === 'POST' && (m = path.match(/^object\/([^/]+)\/(.+)$/))) {
+      const b = m[1], name = decodeURIComponent(m[2]);
+      let data = await rawBody(req);
+      let type = String(req.headers['content-type'] || '').split(';')[0];
+      // supabase-js gửi Blob/File dạng multipart/form-data (giống Supabase thật): lấy phần chứa tệp.
+      const bm = String(req.headers['content-type'] || '').match(/boundary=(?:"([^"]+)"|([^;]+))/);
+      if (type === 'multipart/form-data' && bm) {
+        const sep = Buffer.from(`--${bm[1] || bm[2]}`);
+        let pos = data.indexOf(sep), file = null;
+        while (pos !== -1) {
+          const next = data.indexOf(sep, pos + sep.length);
+          if (next === -1) break;
+          const part = data.subarray(pos + sep.length + 2, next - 2);
+          const he = part.indexOf('\r\n\r\n');
+          const head = part.subarray(0, he).toString();
+          if (/filename=/.test(head) || /Content-Type:/i.test(head)) {
+            file = { body: part.subarray(he + 4), type: (head.match(/Content-Type:\s*([^\r\n;]+)/i) || [])[1] };
+          }
+          pos = next;
+        }
+        if (!file) return stErr(400, 'missing file');
+        data = file.body; type = file.type || 'application/octet-stream';
+      }
+      const bucket = (await pool.query('select * from storage.buckets where id = $1', [b])).rows[0];
+      if (!bucket) return stErr(400, 'Bucket not found');
+      if (bucket.file_size_limit && data.length > Number(bucket.file_size_limit)) return stErr(413, 'The object exceeded the maximum allowed size');
+      if (bucket.allowed_mime_types && !bucket.allowed_mime_types.includes(type)) return stErr(415, `mime type ${type} is not supported`);
+      const id = await withRole(claims, async (c) => (await c.query(
+        'insert into storage.objects (bucket_id, name, owner_id, metadata) values ($1, $2, $3, $4) returning id',
+        [b, name, claims.sub, { mimetype: type, size: data.length }])).rows[0].id).catch((e) => {
+        if (e.code === '23505') throw Object.assign(new Error('The resource already exists'), { status: 409 });
+        if (/row-level security/.test(e.message)) throw Object.assign(new Error('new row violates row-level security policy'), { status: 403 });
+        throw e;
+      });
+      const f = safePath(b, name); fs.mkdirSync(pathMod.dirname(f), { recursive: true }); fs.writeFileSync(f, data);
+      return send(res, 200, { Key: `${b}/${name}`, Id: id });
+    }
+    if (req.method === 'DELETE' && (m = path.match(/^object\/([^/]+)$/))) {
+      const b = m[1]; const body = await readBody(req);
+      const rows = await withRole(claims, async (c) => (await c.query('delete from storage.objects where bucket_id = $1 and name = any($2) returning name', [b, body.prefixes])).rows);
+      for (const r of rows) { try { fs.unlinkSync(safePath(b, r.name)); } catch { /* đã xoá */ } }
+      return send(res, 200, rows.map((r) => ({ name: r.name, bucket_id: b })));
+    }
+    return stErr(404, 'not found');
+  } catch (e) {
+    return stErr(e.status || 400, e.message);
+  }
+}
+
 const server = http.createServer(async (req, res) => {
   if (req.method === 'OPTIONS') return send(res, 204);
   const url = new URL(req.url, `http://localhost:${PORT}`);
   try {
     if (url.pathname.startsWith('/auth/v1/')) return await auth(req, res, url.pathname.slice(9), url);
     if (url.pathname.startsWith('/rest/v1/')) return await rest(req, res, url.pathname.slice(9), url);
+    if (url.pathname.startsWith('/storage/v1/')) return await storage(req, res, url.pathname.slice(12), url);
     if (url.pathname === '/health') return send(res, 200, { ok: true });
     send(res, 404, { message: 'not found' });
   } catch (e) {

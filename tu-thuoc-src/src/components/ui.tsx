@@ -1,4 +1,5 @@
 import { dbBlocked, onDbBlocked } from '../lib/cache';
+import { Icon, type IconName } from './icons';
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode, Component } from 'react';
 
 // ---------- Định tuyến theo dấu # (giống app Nhà Tôi) ----------
@@ -31,13 +32,13 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 }
 
 // ---------- Khung trang ----------
-export function Page({ title, back, actions, children }: { title: string; back?: string; actions?: ReactNode; children: ReactNode }) {
+export function Page({ title, sub, back, actions, children }: { title: string; sub?: string; back?: string; actions?: ReactNode; children: ReactNode }) {
   useEffect(() => { document.title = `${title} – Tủ thuốc`; }, [title]);
   return (
     <>
       <header className="topbar">
-        {back !== undefined && <button className="back" aria-label="Quay lại" onClick={() => (back ? go(back) : history.back())}>‹</button>}
-        <h1>{title}</h1>
+        {back !== undefined && <button className="back" aria-label="Quay lại" onClick={() => (back ? go(back) : history.back())}><Icon name="back" /></button>}
+        <div className="ttl"><h1>{title}</h1>{sub && <span className="sub">{sub}</span>}</div>
         {actions}
       </header>
       <OfflineBanner />
@@ -86,6 +87,11 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { err: Err
       </div></div>
     );
   }
+}
+
+// Tiêu đề mục có biểu tượng, dùng chung cho mọi thẻ.
+export function SecTitle({ icon, tone, children, id, right }: { icon: IconName; tone?: 'red' | 'amber' | 'blue'; children: ReactNode; id?: string; right?: ReactNode }) {
+  return <div className="sec-title"><span className={`ic ${tone ?? ''}`}><Icon name={icon} size={18} /></span><h2 id={id} className="grow">{children}</h2>{right}</div>;
 }
 
 export function Loading() { return <p className="muted" role="status">Đang tải…</p>; }
