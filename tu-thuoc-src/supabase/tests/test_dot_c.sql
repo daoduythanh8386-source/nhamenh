@@ -117,18 +117,18 @@ select t.err('C6.7 Thành viên không ghi đè khoá', $$select medicine.init_p
 -- C7 đăng ký máy nhận thông báo
 select t.err('C7.1 Đăng ký sai định dạng bị chặn',
   $$select medicine.register_web_push('10000000-0000-0000-0000-000000000001', '{"endpoint":"http://x"}')$$, 'invalid_subscription');
-select medicine.register_web_push(:HH, '{"endpoint":"https://push.example/me","keys":{"p256dh":"k1","auth":"a1"}}', 'Chrome thử');
-select medicine.register_web_push(:HH, '{"endpoint":"https://push.example/me","keys":{"p256dh":"k2","auth":"a2"}}', 'Chrome thử');
-select t.ok('C7.2 Đăng ký lại cùng máy: cập nhật, không nhân đôi', (select count(*) from medicine.notification_devices where push_token = 'https://push.example/me') = 1);
+select medicine.register_web_push(:HH, '{"endpoint":"https://fcm.googleapis.com/fcm/send/me","keys":{"p256dh":"k1","auth":"a1"}}', 'Chrome thử');
+select medicine.register_web_push(:HH, '{"endpoint":"https://fcm.googleapis.com/fcm/send/me","keys":{"p256dh":"k2","auth":"a2"}}', 'Chrome thử');
+select t.ok('C7.2 Đăng ký lại cùng máy: cập nhật, không nhân đôi', (select count(*) from medicine.notification_devices where push_token = 'https://fcm.googleapis.com/fcm/send/me') = 1);
 select medicine.request_test_push(:HH);
 select t.err('C7.3 Gửi thử liên tục bị chặn (1 phút/lần)', $$select medicine.request_test_push('10000000-0000-0000-0000-000000000001')$$, 'too_many_requests');
 reset role;
 select t.login(:CON); set role authenticated;
 select t.err('C7.4 Chưa bật thông báo thì không gửi thử được', $$select medicine.request_test_push('10000000-0000-0000-0000-000000000001')$$, 'no_device');
-select medicine.register_web_push(:HH, '{"endpoint":"https://push.example/con","keys":{"p256dh":"k","auth":"a"}}');
+select medicine.register_web_push(:HH, '{"endpoint":"https://fcm.googleapis.com/fcm/send/con","keys":{"p256dh":"k","auth":"a"}}');
 reset role;
 select t.login(:KHACH); set role authenticated;
-select t.err('C7.5 Người gia đình khác không đăng ký vào gia đình này', $$select medicine.register_web_push('10000000-0000-0000-0000-000000000001', '{"endpoint":"https://push.example/k","keys":{"p256dh":"k","auth":"a"}}')$$, 'forbidden');
+select t.err('C7.5 Người gia đình khác không đăng ký vào gia đình này', $$select medicine.register_web_push('10000000-0000-0000-0000-000000000001', '{"endpoint":"https://fcm.googleapis.com/fcm/send/k","keys":{"p256dh":"k","auth":"a"}}')$$, 'forbidden');
 select t.ok('C7.6 Người gia đình khác không thấy máy của ai', (select count(*) from medicine.notification_devices) = 0);
 reset role;
 
@@ -161,10 +161,10 @@ select t.ok('C9.1 Danh sách cần gửi chỉ gồm người đã bật thông 
   and exists (select 1 from medicine.pending_pushes() where kind = 'test'));
 select medicine.record_push_results(array(select log_id from medicine.pending_pushes() where kind = 'test'),
   (select jsonb_agg(jsonb_build_object('log_id', log_id, 'error', '410 Gone')) from medicine.pending_pushes() where kind <> 'test'),
-  array(select id from medicine.notification_devices where push_token = 'https://push.example/con'));
+  array(select id from medicine.notification_devices where push_token = 'https://fcm.googleapis.com/fcm/send/con'));
 select t.ok('C9.2 Đã gửi được đánh dấu; máy hết hiệu lực bị xoá',
   (select sent_at is not null from medicine.notification_log where kind = 'test')
-  and not exists (select 1 from medicine.notification_devices where push_token = 'https://push.example/con'));
+  and not exists (select 1 from medicine.notification_devices where push_token = 'https://fcm.googleapis.com/fcm/send/con'));
 select t.login(:ME); set role authenticated;
 select t.ok('C9.3 Mỗi người chỉ thấy thông báo của chính mình', (select bool_and(member_id = :mME) from medicine.notification_log));
 reset role;
