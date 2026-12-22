@@ -1,0 +1,3 @@
+# Chỉ cấu hình cho Edge Function của Tủ thuốc. Bộ lập lịch gọi bằng mã x-cron-secret, không dùng JWT người dùng.
+[functions.nhac-thuoc]
+verify_jwt = false
