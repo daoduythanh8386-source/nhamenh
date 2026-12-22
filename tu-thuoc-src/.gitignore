@@ -4,3 +4,4 @@ playwright-report
 .env.local
 *.tmp.mjs
 *.local
+*.tsbuildinfo
