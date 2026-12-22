@@ -5,7 +5,7 @@ import { enableCabinet, getContext, type Ctx } from './lib/api';
 import { cacheClear, cachedFetch } from './lib/cache';
 import { friendlyError } from './lib/errors';
 import { AppContext, useApp } from './ctx';
-import { ErrorBox, Loading, ToastProvider, useRoute, useToast } from './components/ui';
+import { DbBlockedBanner, ErrorBoundary, ErrorBox, Loading, ToastProvider, useRoute, useToast } from './components/ui';
 import Login from './pages/Login';
 import Setup from './pages/Setup';
 import Home from './pages/Home';
@@ -24,7 +24,7 @@ import Tasks from './pages/Tasks';
 import { queueList, useAutoFlush, useQueue } from './lib/queue';
 
 export default function App() {
-  return <ToastProvider><Gate /></ToastProvider>;
+  return <ErrorBoundary><ToastProvider><DbBlockedBanner /><Gate /></ToastProvider></ErrorBoundary>;
 }
 
 function Gate() {

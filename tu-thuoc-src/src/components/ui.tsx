@@ -1,4 +1,5 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { dbBlocked, onDbBlocked } from '../lib/cache';
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode, Component } from 'react';
 
 // ---------- Định tuyến theo dấu # (giống app Nhà Tôi) ----------
 export function useRoute(): string[] {
@@ -57,6 +58,34 @@ export function useOnline(): boolean {
 export function OfflineBanner() {
   const on = useOnline();
   return on ? null : <div className="offline" role="status">Đang mất mạng: đang xem dữ liệu đã lưu. Ghi nhận liều vẫn làm được (tự gửi khi có mạng); các thay đổi khác cần có mạng.</div>;
+}
+
+// Một thẻ khác mở Tủ thuốc bằng bản cũ đang giữ bộ nhớ trên máy: app vẫn chạy nhưng không lưu được dữ liệu để xem khi mất mạng.
+export function DbBlockedBanner() {
+  const [b, setB] = useState(dbBlocked);
+  useEffect(() => onDbBlocked(() => setB(dbBlocked)), []);
+  return b ? <div className="alert warn" role="status">Tủ thuốc đang mở ở một thẻ khác bằng bản cũ. Hãy đóng các thẻ Tủ thuốc khác rồi tải lại trang này. Trong lúc đó app vẫn dùng được nhưng chưa lưu được dữ liệu để xem khi mất mạng.</div> : null;
+}
+
+// Lỗi bất ngờ khi hiển thị: không để trang trắng, mà hiện lỗi và cách thoát.
+export class ErrorBoundary extends Component<{ children: ReactNode }, { err: Error | null }> {
+  state = { err: null as Error | null };
+  static getDerivedStateFromError(err: Error) { return { err }; }
+  componentDidCatch(err: Error) { console.error('Tủ thuốc gặp lỗi:', err); }
+  render() {
+    if (!this.state.err) return this.props.children;
+    return (
+      <div className="center"><div className="card" role="alert">
+        <h2>Tủ thuốc gặp lỗi khi hiển thị</h2>
+        <p className="muted">Dữ liệu trên máy chủ không bị ảnh hưởng. Hãy chụp màn hình này gửi người cài đặt, rồi thử tải lại.</p>
+        <pre className="err-detail">{String(this.state.err.message || this.state.err)}</pre>
+        <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+          <button className="btn primary" onClick={() => location.reload()}>Tải lại</button>
+          <a className="btn" href="#/" onClick={() => setTimeout(() => location.reload(), 0)}>Về trang đầu</a>
+        </div>
+      </div></div>
+    );
+  }
 }
 
 export function Loading() { return <p className="muted" role="status">Đang tải…</p>; }

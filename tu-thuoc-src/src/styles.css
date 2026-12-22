@@ -118,3 +118,4 @@ table.tbl th { color: var(--slate-500); font-weight: 600; font-size: 0.78rem; bo
 .seg { display: grid; gap: 8px; }
 .queue-pill { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(70px + env(safe-area-inset-bottom)); z-index: 30;
   background: var(--amber-600); color: #fff; padding: 8px 14px; border-radius: 999px; font-size: 0.85rem; font-weight: 600; text-decoration: none; box-shadow: var(--shadow); }
+.err-detail { white-space: pre-wrap; word-break: break-word; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px; font-size: 13px; max-height: 40vh; overflow: auto; }

@@ -4,12 +4,41 @@ import { openDB, type IDBPDatabase } from 'idb';
 // Ghi liều / dùng lẻ khi mất mạng nằm ở hàng đợi riêng (queue.ts, cùng CSDL, kho 'queue').
 interface Entry { key: string; data: unknown; at: number }
 let dbp: Promise<IDBPDatabase> | null = null;
-export const db = () => (dbp ??= openDB('tu-thuoc', 2, {
-  upgrade(d, old) {
-    if (old < 1) d.createObjectStore('cache', { keyPath: 'key' });
-    if (old < 2) d.createObjectStore('queue', { keyPath: 'tx' });
-  },
-}));
+// Một thẻ khác đang mở Tủ thuốc bằng bản cũ có thể giữ CSDL trình duyệt ở phiên bản cũ, làm bản mới chờ mãi
+// (trước đây gây ra màn hình "Đang tải…" đứng yên). Nay: chờ tối đa 3 giây rồi chạy tiếp không dùng bộ nhớ tạm,
+// và báo người dùng đóng thẻ cũ. Thẻ nào đang giữ CSDL mà có bản mới hơn cần nâng cấp thì tự nhả ra.
+export let dbBlocked = false;
+const blockedListeners = new Set<() => void>();
+export function onDbBlocked(f: () => void) { blockedListeners.add(f); return () => { blockedListeners.delete(f); }; }
+const DB_WAIT_MS = 3000;
+let opening: Promise<IDBPDatabase> | null = null;
+function openNow(): Promise<IDBPDatabase> {
+  const p = openDB('tu-thuoc', 2, {
+    upgrade(d, old) {
+      if (old < 1) d.createObjectStore('cache', { keyPath: 'key' });
+      if (old < 2) d.createObjectStore('queue', { keyPath: 'tx' });
+    },
+    blocked() { dbBlocked = true; blockedListeners.forEach((f) => f()); },
+    blocking() { void p.then((d) => d.close()); if (dbp) dbp = null; opening = null; },
+    terminated() { dbp = null; opening = null; },
+  });
+  p.then((d) => {
+    dbp = Promise.resolve(d);
+    if (dbBlocked) { dbBlocked = false; blockedListeners.forEach((f) => f()); }
+  }, () => { opening = null; dbp = null; });
+  return p;
+}
+export const db = (): Promise<IDBPDatabase> => {
+  if (dbp) return dbp;
+  // Đang bị thẻ cũ chặn: không bắt mỗi lần đọc/ghi phải chờ lại 3 giây.
+  if (opening && dbBlocked) return Promise.reject(new Error('db_blocked'));
+  opening ??= openNow();
+  const o = opening;
+  return new Promise<IDBPDatabase>((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error('db_blocked')), DB_WAIT_MS);
+    o.then((d) => { clearTimeout(t); resolve(d); }, (e) => { clearTimeout(t); reject(e); });
+  });
+};
 
 export async function cacheGet<T>(key: string): Promise<{ data: T; at: number } | null> {
   try {
