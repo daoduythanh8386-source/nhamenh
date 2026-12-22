@@ -98,3 +98,60 @@ export const expiryAlerts = async (household: string) =>
 // ---------- Giá ----------
 export const priceStats = async () => num(unwrap<PriceStat[]>(await med().from('medicine_price_stats').select('*').order('name')), ['last_unit_price', 'avg_unit_price', 'total_spent']);
 export const listPurchases = async () => num(unwrap<Purchase[]>(await med().from('purchases').select('*').order('purchased_on', { ascending: false })), ['quantity', 'total_price', 'unit_price']);
+
+// ---------- Đợt dùng, liều trong ngày (đợt B) ----------
+export type DoseSource = 'prescription' | 'label' | 'doctor_instruction';
+export const DOSE_SOURCE_LABEL: Record<DoseSource, string> = {
+  prescription: 'Theo đơn thuốc', label: 'Theo hướng dẫn trên nhãn / tờ hướng dẫn', doctor_instruction: 'Theo lời dặn của bác sĩ / dược sĩ',
+};
+export interface SlotInput { label: string; at: string; qty: number; weekdays: number[] }
+export interface RegimenSlot { id: string; regimen_id: string; label: string; at_time: string; qty: number; weekdays: number[] }
+export interface Regimen {
+  id: string; household_id: string; member_id: string; medicine_id: string; cabinet_id: string; start_date: string; end_date: string | null;
+  dose_source: DoseSource; dose_source_note: string | null; dose_confirmed_by: string; dose_confirmed_at: string;
+  copied_from_regimen_id: string | null; copy_mode: 'reuse' | 'copy_edit' | 'new' | null; notes: string | null;
+  status: 'active' | 'ended' | 'cancelled'; created_at: string; regimen_slots: RegimenSlot[];
+}
+export interface PrevConfig { regimen_id: string; start_date: string; end_date: string | null; dose_source: DoseSource; dose_source_note: string | null; notes: string | null; slots: SlotInput[] }
+export interface DayDose {
+  dose_event_id: string; scheduled_at: string; slot_label: string; planned_qty: number; status: string;
+  member_id: string; member_name: string; regimen_id: string; medicine_id: string; medicine_name: string; base_unit: string;
+  cabinet_id: string; cabinet_name: string | null; log_qty: number | null; log_status: string | null; log_reason: string | null;
+  performed_by_name: string | null; recorded_at: string | null; available: number | null; can_log: boolean;
+}
+
+export const listRegimens = async (memberId: string): Promise<Regimen[]> => {
+  const regs = unwrap<Omit<Regimen, 'regimen_slots'>[]>(await med().from('regimens').select('*').eq('member_id', memberId).order('start_date', { ascending: false }));
+  if (!regs.length) return [];
+  const slots = num(unwrap<RegimenSlot[]>(await med().from('regimen_slots').select('*').in('regimen_id', regs.map((r) => r.id)).order('at_time')), ['qty']);
+  return regs.map((r) => ({ ...r, regimen_slots: slots.filter((s) => s.regimen_id === r.id) }));
+};
+export const previousRegimen = async (memberId: string, medicineId: string) =>
+  unwrap<PrevConfig | null>(await med().rpc('previous_regimen_config', { p_member: memberId, p_medicine: medicineId }));
+export const createRegimen = async (a: {
+  tx: string; member: string; medicine: string; cabinet: string; start: string; end: string | null; slots: SlotInput[];
+  source: DoseSource; sourceNote: string | null; mode: 'new' | 'reuse' | 'copy_edit'; copiedFrom: string | null; notes: string | null;
+}) => unwrap<{ ok: boolean; regimen_id: string }>(await med().rpc('create_regimen', {
+  p_tx: a.tx, p_member: a.member, p_medicine: a.medicine, p_cabinet: a.cabinet, p_start: a.start, p_end: a.end, p_slots: a.slots,
+  p_dose_source: a.source, p_dose_source_note: a.sourceNote, p_copy_mode: a.mode, p_copied_from: a.copiedFrom, p_notes: a.notes,
+}));
+export const endRegimen = async (regimen: string, status: 'ended' | 'cancelled') =>
+  unwrap<{ ok: boolean; cancelled_events: number }>(await med().rpc('end_regimen', { p_tx: tx(), p_regimen: regimen, p_status: status }));
+export const ensureDoseEvents = async (household: string, from: string, to: string) =>
+  unwrap<number>(await med().rpc('ensure_dose_events', { p_household: household, p_from: from, p_to: to }));
+export const dayDoses = async (household: string, date: string) =>
+  num(unwrap<DayDose[]>(await med().rpc('day_doses', { p_household: household, p_date: date })), ['planned_qty', 'log_qty', 'available']);
+
+// Ghi liều / dùng lẻ: mã giao dịch do máy tạo, giữ nguyên khi gửi lại từ hàng đợi offline.
+export type DoseStatus = 'taken' | 'given' | 'skipped' | 'adjusted';
+export interface RecordDoseArgs { dose_event: string; status: DoseStatus; qty: number | null; reason: string | null; device_time: string }
+export interface AdhocArgs { medicine: string; cabinet: string; patient: string; qty: number; performed_by: string | null; reason: string | null }
+export interface WriteResult { ok: boolean; code?: string; replayed?: boolean; [k: string]: unknown }
+export const recordDose = async (txId: string, a: RecordDoseArgs) =>
+  unwrap<WriteResult>(await med().rpc('record_dose', {
+    p_tx: txId, p_dose_event: a.dose_event, p_status: a.status, p_qty: a.qty, p_reason: a.reason, p_task: null, p_device_time: a.device_time,
+  }));
+export const recordAdhoc = async (txId: string, a: AdhocArgs) =>
+  unwrap<WriteResult>(await med().rpc('record_adhoc_use', {
+    p_tx: txId, p_medicine: a.medicine, p_cabinet: a.cabinet, p_patient: a.patient, p_qty: a.qty, p_performed_by: a.performed_by, p_reason: a.reason,
+  }));

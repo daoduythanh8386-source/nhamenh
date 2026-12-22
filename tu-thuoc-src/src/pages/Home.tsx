@@ -26,6 +26,7 @@ export default function Home() {
       <div className="row wrap">
         <a className="btn primary" href="#/nhap-kho">＋ Nhập kho</a>
         <a className="btn" href="#/thuoc?moi=1">＋ Thêm thuốc</a>
+        <a className="btn" href="#/hom-nay">⏰ Lịch uống hôm nay</a>
       </div>
       {(meds.loading && !meds.data) && <Loading />}
       {expired.length > 0 && (

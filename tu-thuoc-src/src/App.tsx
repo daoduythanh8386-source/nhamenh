@@ -4,8 +4,8 @@ import { configured, supabase } from './lib/supabase';
 import { enableCabinet, getContext, type Ctx } from './lib/api';
 import { cacheClear, cachedFetch } from './lib/cache';
 import { friendlyError } from './lib/errors';
-import { AppContext } from './ctx';
-import { ErrorBox, Loading, ToastProvider, useRoute } from './components/ui';
+import { AppContext, useApp } from './ctx';
+import { ErrorBox, Loading, ToastProvider, useRoute, useToast } from './components/ui';
 import Login from './pages/Login';
 import Setup from './pages/Setup';
 import Home from './pages/Home';
@@ -18,6 +18,9 @@ import Members from './pages/Members';
 import MemberDetail from './pages/MemberDetail';
 import Prices from './pages/Prices';
 import Settings from './pages/Settings';
+import Today from './pages/Today';
+import Regimens from './pages/Regimens';
+import { queueList, useAutoFlush, useQueue } from './lib/queue';
 
 export default function App() {
   return <ToastProvider><Gate /></ToastProvider>;
@@ -46,7 +49,12 @@ function WithContext({ userId }: { userId: string }) {
   const [err, setErr] = useState<string | null>(null);
   const [n, setN] = useState(0);
   const reload = useCallback(() => setN((x) => x + 1), []);
-  const signOut = useCallback(async () => { await cacheClear(); await supabase.auth.signOut(); }, []);
+  const signOut = useCallback(async () => {
+    // Còn ghi nhận chưa gửi (mất mạng): cảnh báo trước khi đăng xuất, vì đăng xuất sẽ xoá dữ liệu trên máy.
+    const pending = await queueList(userId);
+    if (pending.length && !window.confirm(`Còn ${pending.length} ghi nhận chưa gửi lên máy chủ. Đăng xuất bây giờ thì các ghi nhận này giữ trên máy và chỉ gửi khi đăng nhập lại đúng tài khoản này. Vẫn đăng xuất?`)) return;
+    await cacheClear(); await supabase.auth.signOut();
+  }, [userId]);
 
   useEffect(() => {
     let alive = true;
@@ -72,22 +80,30 @@ function WithContext({ userId }: { userId: string }) {
 
 const NAV = [
   { path: '', label: 'Tổng quan', ico: '🏠' },
+  { path: 'hom-nay', label: 'Lịch uống', ico: '⏰' },
   { path: 'kho', label: 'Kho', ico: '🗄️' },
   { path: 'thuoc', label: 'Thuốc', ico: '💊' },
-  { path: 'thanh-vien', label: 'Thành viên', ico: '👪' },
+  { path: 'thanh-vien', label: 'Người nhà', ico: '👪' },
   { path: 'cai-dat', label: 'Khác', ico: '⚙️' },
 ];
 
 function Shell() {
+  const { ctx } = useApp();
   const r = useRoute();
-  const [a, b] = r;
+  const [a, b, c] = r;
+  const toast = useToast();
+  const queue = useQueue(ctx.user_id);
+  const onSent = useCallback((n: number) => toast(`Đã gửi ${n} ghi nhận lưu trên máy lên máy chủ.`), [toast]);
+  useAutoFlush(ctx.user_id, onSent);
+  const waiting = queue.filter((x) => x.state === 'pending').length;
   let page;
   switch (a) {
     case undefined: page = <Home />; break;
     case 'kho': page = b ? <CabinetDetail id={b} /> : <Cabinets />; break;
     case 'thuoc': page = b ? <MedicineDetail id={b} /> : <Medicines />; break;
     case 'nhap-kho': page = <Receive />; break;
-    case 'thanh-vien': page = b ? <MemberDetail id={b} /> : <Members />; break;
+    case 'hom-nay': page = <Today />; break;
+    case 'thanh-vien': page = b ? (c === 'dot-dung' ? <Regimens memberId={b} /> : <MemberDetail id={b} />) : <Members />; break;
     case 'gia': page = <Prices />; break;
     case 'cai-dat': page = <Settings />; break;
     default: page = <Home />;
@@ -95,6 +111,7 @@ function Shell() {
   const active = a === 'nhap-kho' ? 'kho' : a === 'gia' ? 'cai-dat' : a ?? '';
   return (
     <div className="app">
+      {waiting > 0 && <a className="queue-pill" href="#/hom-nay" role="status">{waiting} ghi nhận đang chờ gửi</a>}
       {page}
       <nav className="nav" aria-label="Điều hướng chính"><div className="nav-inner">
         {NAV.map((n) => (

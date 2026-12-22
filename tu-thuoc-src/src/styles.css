@@ -106,3 +106,15 @@ table.tbl th { color: var(--slate-500); font-weight: 600; font-size: 0.78rem; bo
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .topbar .btn { background: rgb(255 255 255 / 0.2); color: #fff; }
 .topbar .btn:hover { background: rgb(255 255 255 / 0.3); }
+
+/* Đợt B: lịch uống, đợt dùng, hàng đợi offline */
+.dose, .regimen { display: grid; gap: 4px; }
+.slots { margin: 4px 0; padding-left: 18px; display: grid; gap: 2px; font-size: 0.9rem; }
+.grid3 { display: grid; grid-template-columns: 1.2fr 1fr 0.8fr; gap: 8px; }
+@media (max-width: 420px) { .grid3 { grid-template-columns: 1fr 1fr; } .grid3 > :first-child { grid-column: 1 / -1; } }
+.slot-edit { border: 1px solid var(--slate-200); border-radius: 0.9rem; padding: 10px; display: grid; gap: 8px; }
+.chip { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px; background: var(--slate-100); font-size: 0.85rem; min-height: 34px; }
+.chip input { margin: 0; }
+.seg { display: grid; gap: 8px; }
+.queue-pill { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(70px + env(safe-area-inset-bottom)); z-index: 30;
+  background: var(--amber-600); color: #fff; padding: 8px 14px; border-radius: 999px; font-size: 0.85rem; font-weight: 600; text-decoration: none; box-shadow: var(--shadow); }

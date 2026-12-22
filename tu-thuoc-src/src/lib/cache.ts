@@ -1,10 +1,15 @@
 import { openDB, type IDBPDatabase } from 'idb';
 
 // Bản sao dữ liệu đã xem để mở được khi mất mạng. Lưu theo từng tài khoản, xoá khi đăng xuất.
-// Ghi dữ liệu (nhập kho, sửa thuốc...) ở đợt A cần có mạng; hàng đợi ghi offline làm ở đợt B.
+// Ghi liều / dùng lẻ khi mất mạng nằm ở hàng đợi riêng (queue.ts, cùng CSDL, kho 'queue').
 interface Entry { key: string; data: unknown; at: number }
 let dbp: Promise<IDBPDatabase> | null = null;
-const db = () => (dbp ??= openDB('tu-thuoc', 1, { upgrade(d) { d.createObjectStore('cache', { keyPath: 'key' }); } }));
+export const db = () => (dbp ??= openDB('tu-thuoc', 2, {
+  upgrade(d, old) {
+    if (old < 1) d.createObjectStore('cache', { keyPath: 'key' });
+    if (old < 2) d.createObjectStore('queue', { keyPath: 'tx' });
+  },
+}));
 
 export async function cacheGet<T>(key: string): Promise<{ data: T; at: number } | null> {
   try {

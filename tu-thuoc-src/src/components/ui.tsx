@@ -56,7 +56,7 @@ export function useOnline(): boolean {
 }
 export function OfflineBanner() {
   const on = useOnline();
-  return on ? null : <div className="offline" role="status">Đang mất mạng: chỉ xem được dữ liệu đã lưu, chưa ghi được thay đổi.</div>;
+  return on ? null : <div className="offline" role="status">Đang mất mạng: đang xem dữ liệu đã lưu. Ghi nhận liều vẫn làm được (tự gửi khi có mạng); các thay đổi khác cần có mạng.</div>;
 }
 
 export function Loading() { return <p className="muted" role="status">Đang tải…</p>; }

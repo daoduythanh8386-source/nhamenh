@@ -33,6 +33,7 @@ export default function MemberDetail({ id }: { id: string }) {
           {!m.active && <span className="badge red">Đã khoá</span>}
         </div>
         {myCabinet && <a href={`#/kho/${myCabinet.id}`}>Kho riêng: {myCabinet.name}</a>}
+        <a className="btn primary" href={`#/thanh-vien/${id}/dot-dung`}>Đợt dùng thuốc của {isMe ? 'bạn' : m.display_name}</a>
         {online && (isMe || ctx.is_admin) && (
           <div className="row wrap">
             <button className="btn sm" onClick={() => setModal('name')}>Đổi tên hiển thị</button>

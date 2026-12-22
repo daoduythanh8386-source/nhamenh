@@ -2,7 +2,7 @@
    - Trang: lấy mạng trước, mất mạng thì dùng bản đã lưu của CHÍNH Tủ thuốc.
    - Tệp tĩnh trong /tu-thuoc/: dùng bản lưu, đồng thời cập nhật nền.
    - Không lưu dữ liệu từ máy chủ khác (Supabase): dữ liệu offline do app tự lưu trong IndexedDB. */
-const CACHE = 'tu-thuoc-mxybfau2';
+const CACHE = 'tu-thuoc-mxycwtoi';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/favicon-32.png'];
 
 self.addEventListener('install', (e) => {
