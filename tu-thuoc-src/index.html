@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#059669" />
+    <meta name="description" content="Tủ thuốc gia đình – một phần của Nhà Tôi" />
+    <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png" />
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Tủ thuốc" />
+    <meta name="format-detection" content="telephone=no" />
+    <title>Tủ thuốc – Nhà Tôi</title>
+  </head>
+  <body>
+    <div id="root">
+      <div id="boot" style="font:15px/1.5 system-ui,sans-serif;max-width:420px;margin:15vh auto;padding:0 20px;color:#334155;text-align:center">
+        <p style="font-size:32px;margin:0">💊</p>
+        <p>Đang mở Tủ thuốc…</p>
+        <p id="boot-slow" style="display:none;color:#64748b">Mở lâu hơn bình thường. Hãy kiểm tra mạng, đóng các thẻ Tủ thuốc khác rồi
+          <a href="" onclick="location.reload();return false">tải lại</a>.</p>
+        <p id="boot-err" style="display:none;color:#b91c1c;word-break:break-word"></p>
+      </div>
+    </div>
+    <script>
+      // Không bao giờ để trang trắng: nếu app chưa chạy được thì hiện lý do (chụp màn hình gửi người cài đặt).
+      (function () {
+        setTimeout(function () { var s = document.getElementById('boot-slow'); if (s) s.style.display = 'block'; }, 8000);
+        function show(m) { var e = document.getElementById('boot-err'); if (e) { e.style.display = 'block'; e.textContent = 'Lỗi: ' + m; } }
+        window.addEventListener('error', function (ev) {
+          var t = ev.target;
+          if (t && t !== window && (t.src || t.href)) show('không tải được ' + (t.src || t.href));
+          else show(ev.message || 'không rõ');
+        }, true);
+        window.addEventListener('unhandledrejection', function (ev) { show(String(ev.reason && ev.reason.message || ev.reason)); });
+      })();
+    </script>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
