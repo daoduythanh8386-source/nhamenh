@@ -184,3 +184,34 @@ export const registerPush = async (household: string, subscription: unknown) =>
   unwrap<string>(await med().rpc('register_web_push', { p_household: household, p_subscription: subscription, p_user_agent: navigator.userAgent }));
 export const unregisterPush = async (endpoint: string) => unwrap(await med().rpc('unregister_web_push', { p_endpoint: endpoint }));
 export const requestTestPush = async (household: string) => unwrap<string>(await med().rpc('request_test_push', { p_household: household }));
+
+// ---------- Đợt D: báo cáo, nhật ký, sao lưu ----------
+export interface AdherenceRow {
+  member_id: string; member_name: string; medicine_id: string; medicine_name: string; base_unit: string;
+  planned: number; done: number; adjusted: number; skipped: number; missed: number; waiting: number; qty_used: number;
+}
+export interface SpendingRow {
+  month: string; medicine_id: string; medicine_name: string; base_unit: string;
+  bought_qty: number; spent: number; used_qty: number; disposed_qty: number;
+}
+export interface AuditRow { id: number; at: string; actor_name: string; table_name: string; op: string; summary: string | null }
+export interface BackupStatus { last_download: string | null; last_auto: string | null; auto_count: number }
+export interface AutoBackup { id: string; created_at: string; bytes: number }
+export interface RestoreResult { added: Record<string, number>; total: number; applied: boolean; same_household: boolean; exported_at: string | null }
+
+export const adherenceReport = async (household: string, from: string, to: string) =>
+  num(unwrap<AdherenceRow[]>(await med().rpc('adherence_report', { p_household: household, p_from: from, p_to: to })),
+    ['planned', 'done', 'adjusted', 'skipped', 'missed', 'waiting', 'qty_used']);
+export const spendingReport = async (household: string, from: string, to: string) =>
+  num(unwrap<SpendingRow[]>(await med().rpc('spending_report', { p_household: household, p_from: from, p_to: to })),
+    ['bought_qty', 'spent', 'used_qty', 'disposed_qty']);
+export const auditFeed = async (household: string, before: number | null, limit = 50) =>
+  num(unwrap<AuditRow[]>(await med().rpc('audit_feed', { p_household: household, p_before: before, p_limit: limit })), ['id']);
+export const downloadBackup = async (household: string) => unwrap<unknown>(await med().rpc('download_backup', { p_household: household }));
+export const backupStatus = async (household: string) =>
+  (unwrap<BackupStatus[]>(await med().rpc('backup_status', { p_household: household })))[0] ?? null;
+export const listAutoBackups = async (household: string) =>
+  num(unwrap<AutoBackup[]>(await med().rpc('list_auto_backups', { p_household: household })), ['bytes']);
+export const getAutoBackup = async (id: string) => unwrap<unknown>(await med().rpc('get_auto_backup', { p_backup: id }));
+export const restoreHousehold = async (household: string, backup: unknown, apply: boolean) =>
+  unwrap<RestoreResult>(await med().rpc('restore_household', { p_household: household, p_backup: backup, p_apply: apply }));

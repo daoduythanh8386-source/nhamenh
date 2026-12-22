@@ -119,3 +119,13 @@ table.tbl th { color: var(--slate-500); font-weight: 600; font-size: 0.78rem; bo
 .queue-pill { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(70px + env(safe-area-inset-bottom)); z-index: 30;
   background: var(--amber-600); color: #fff; padding: 8px 14px; border-radius: 999px; font-size: 0.85rem; font-weight: 600; text-decoration: none; box-shadow: var(--shadow); }
 .err-detail { white-space: pre-wrap; word-break: break-word; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px; font-size: 13px; max-height: 40vh; overflow: auto; }
+.tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; background: var(--slate-100); padding: 4px; border-radius: 999px; }
+.tabs button { border: 0; background: transparent; padding: 8px 10px; border-radius: 999px; font: inherit; font-weight: 600; color: var(--slate-600); min-height: 40px; }
+.tabs button.on { background: #fff; color: var(--brand-700); box-shadow: var(--shadow); }
+button.chip { border: 0; font: inherit; cursor: pointer; }
+.chip.on { background: var(--brand-600, #059669); color: #fff; }
+.audit .item { display: block; padding: 10px 0; border-bottom: 1px solid var(--slate-100); }
+.guide h3 { margin: 14px 0 4px; font-size: 1rem; }
+.guide ol, .guide ul { padding-left: 20px; margin: 4px 0; }
+.guide li { margin: 3px 0; }
+.links .item { display: flex; text-decoration: none; color: inherit; padding: 10px 0; border-bottom: 1px solid var(--slate-100); } .links .item:last-child { border-bottom: 0; }

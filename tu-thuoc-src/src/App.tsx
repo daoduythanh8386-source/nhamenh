@@ -21,6 +21,10 @@ import Settings from './pages/Settings';
 import Today from './pages/Today';
 import Regimens from './pages/Regimens';
 import Tasks from './pages/Tasks';
+import Reports from './pages/Reports';
+import Audit from './pages/Audit';
+import Backup from './pages/Backup';
+import Guide from './pages/Guide';
 import { queueList, useAutoFlush, useQueue } from './lib/queue';
 
 export default function App() {
@@ -107,10 +111,14 @@ function Shell() {
     case 'viec': page = <Tasks />; break;
     case 'thanh-vien': page = b ? (c === 'dot-dung' ? <Regimens memberId={b} /> : <MemberDetail id={b} />) : <Members />; break;
     case 'gia': page = <Prices />; break;
+    case 'bao-cao': page = <Reports />; break;
+    case 'nhat-ky': page = <Audit />; break;
+    case 'sao-luu': page = <Backup />; break;
+    case 'huong-dan': page = <Guide />; break;
     case 'cai-dat': page = <Settings />; break;
     default: page = <Home />;
   }
-  const active = a === 'nhap-kho' ? 'kho' : a === 'gia' ? 'cai-dat' : a === 'viec' ? 'hom-nay' : a ?? '';
+  const active = a === 'nhap-kho' ? 'kho' : ['gia', 'bao-cao', 'nhat-ky', 'sao-luu', 'huong-dan'].includes(a ?? '') ? 'cai-dat' : a === 'viec' ? 'hom-nay' : a ?? '';
   return (
     <div className="app">
       {waiting > 0 && <a className="queue-pill" href="#/hom-nay" role="status">{waiting} ghi nhận đang chờ gửi</a>}

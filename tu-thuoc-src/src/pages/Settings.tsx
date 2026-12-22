@@ -33,8 +33,12 @@ export default function Settings() {
         <p className="muted">Gia đình: {ctx.family_name} · {ctx.is_admin ? 'Quản trị viên' : 'Thành viên'}</p>
         <a href={`#/thanh-vien/${ctx.member_id}`}>Hồ sơ của tôi</a>
       </div>
-      <div className="card tight">
-        <a className="item" href="#/gia" style={{ display: 'flex', textDecoration: 'none', color: 'inherit' }}><b className="grow">Giá thuốc và chi tiêu</b><span>›</span></a>
+      <div className="card tight links">
+        <a className="item" href="#/bao-cao"><b className="grow">Báo cáo uống thuốc và chi tiêu</b><span>›</span></a>
+        <a className="item" href="#/gia"><b className="grow">Giá thuốc</b><span>›</span></a>
+        {ctx.is_admin && <a className="item" href="#/sao-luu"><b className="grow">Sao lưu và khôi phục</b><span>›</span></a>}
+        {ctx.is_admin && <a className="item" href="#/nhat-ky"><b className="grow">Nhật ký hoạt động</b><span>›</span></a>}
+        <a className="item" href="#/huong-dan"><b className="grow">Hướng dẫn cài đặt và sử dụng</b><span>›</span></a>
       </div>
       <NotifyCard />
       <div className="card">
@@ -50,7 +54,7 @@ export default function Settings() {
       {!standalone && (
         <div className="card tight">
           <h2>Cài lên màn hình chính</h2>
-          <p className="muted">Android (Chrome): bấm ⋮ rồi “Thêm vào màn hình chính”. iPhone (Safari): bấm nút Chia sẻ rồi “Thêm vào MH chính”. iPhone chỉ nhận được thông báo khi đã cài theo cách này (iOS 16.4 trở lên).</p>
+          <p className="muted">Mở nhanh như một ứng dụng, và cần thiết để iPhone nhận thông báo. <a href="#/huong-dan">Xem cách cài</a>.</p>
         </div>
       )}
       <div className="card tight">
