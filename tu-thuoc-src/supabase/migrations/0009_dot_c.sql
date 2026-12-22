@@ -70,13 +70,13 @@ create or replace function my_tasks(p_household uuid)
 returns table (task_id uuid, status text, due_at timestamptz, is_primary boolean, dose_event_id uuid, dose_status text,
                patient_member_id uuid, patient_name text, assignee_member_id uuid, assignee_name text, assigned_by_name text,
                medicine_name text, planned_qty numeric, base_unit text, slot_label text, cabinet_name text,
-               available numeric, last_reason text, mine boolean)
+               available numeric, last_reason text, mine boolean, assigned_by_me boolean)
 language sql stable security definer set search_path = medicine, public as $$
   select t.id, t.status, t.due_at, t.is_primary, e.id, e.status, t.patient_member_id, p.display_name,
          t.assignee_member_id, a.display_name, b.display_name, md.name, e.planned_qty, md.base_unit, s.label, c.name,
          available_qty(r.medicine_id, r.cabinet_id),
          (select x.reason from task_transitions x where x.task_id = t.id and x.reason is not null order by x.at desc limit 1),
-         t.assignee_member_id = me(p_household)
+         t.assignee_member_id = me(p_household), t.assigned_by = me(p_household)
   from tasks t
   join dose_events e on e.id = t.dose_event_id
   join regimen_slots s on s.id = e.regimen_slot_id

@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useApp } from '../ctx';
-import { updateSettings } from '../lib/api';
+import { requestTestPush, updateSettings } from '../lib/api';
+import { disablePush, enablePush, pushState, type PushState } from '../lib/push';
 import { friendlyError } from '../lib/errors';
 import { Field, Page, useOnline, useToast } from '../components/ui';
 
@@ -35,13 +36,14 @@ export default function Settings() {
       <div className="card tight">
         <a className="item" href="#/gia" style={{ display: 'flex', textDecoration: 'none', color: 'inherit' }}><b className="grow">Giá thuốc và chi tiêu</b><span>›</span></a>
       </div>
+      <NotifyCard />
       <div className="card">
         <h2>Cảnh báo của gia đình</h2>
         <div className="grid2">
           <Field label="Báo sắp hết trước (ngày)"><input className="input" inputMode="numeric" value={low} disabled={!ctx.is_admin} onChange={(e) => setLow(e.target.value)} /></Field>
           <Field label="Báo sắp hết hạn trước (ngày)"><input className="input" inputMode="numeric" value={warn} disabled={!ctx.is_admin} onChange={(e) => setWarn(e.target.value)} /></Field>
         </div>
-        <Field label="Giờ gửi cảnh báo sắp hết" hint="Cách nhau bằng dấu phẩy. Thông báo đẩy sẽ có ở đợt C."><input className="input" value={times} disabled={!ctx.is_admin} onChange={(e) => setTimes(e.target.value)} /></Field>
+        <Field label="Giờ gửi cảnh báo sắp hết" hint="Cách nhau bằng dấu phẩy. Thông báo sắp hết thuốc gửi vào các giờ này."><input className="input" value={times} disabled={!ctx.is_admin} onChange={(e) => setTimes(e.target.value)} /></Field>
         {err && <div className="alert error">{err}</div>}
         {ctx.is_admin ? <button className="btn primary" disabled={!online} onClick={save}>Lưu</button> : <p className="muted small">Chỉ quản trị viên đổi được.</p>}
       </div>
@@ -57,5 +59,42 @@ export default function Settings() {
       </div>
       <button className="btn danger" onClick={signOut}>Đăng xuất (xoá dữ liệu đã lưu trên máy này)</button>
     </Page>
+  );
+}
+
+const STATE_TEXT: Record<PushState, string> = {
+  on: 'Đang bật trên máy này.',
+  off: 'Chưa bật trên máy này.',
+  denied: 'Trình duyệt đang CHẶN thông báo của trang này. Mở cài đặt trình duyệt (biểu tượng ổ khoá cạnh địa chỉ) để cho phép, rồi quay lại.',
+  unsupported: 'Trình duyệt này không hỗ trợ thông báo đẩy. Hãy dùng Chrome (Android, máy tính) hoặc Safari trên iPhone đã cài lên màn hình chính.',
+  'ios-needs-install': 'Trên iPhone/iPad, cần cài Tủ thuốc lên màn hình chính trước (Safari → Chia sẻ → Thêm vào MH chính, iOS 16.4 trở lên), rồi mở từ biểu tượng đó để bật thông báo.',
+};
+
+function NotifyCard() {
+  const { ctx } = useApp();
+  const online = useOnline();
+  const toast = useToast();
+  const [state, setState] = useState<PushState | null>(null);
+  const [busy, setBusy] = useState(false);
+  const refresh = () => pushState().then(setState, () => setState('unsupported'));
+  useEffect(() => { refresh(); }, []);
+  const run = async (f: () => Promise<unknown>, ok: string) => {
+    setBusy(true);
+    try { await f(); toast(ok); } catch (e) { toast(friendlyError(e), 'error'); } finally { setBusy(false); refresh(); }
+  };
+  return (
+    <div className="card tight" aria-labelledby="h-notify">
+      <h2 id="h-notify">Thông báo trên máy này</h2>
+      <p className="muted small">Nhắc đến giờ dùng thuốc, việc được giao, việc quá giờ, thuốc sắp hết (vào giờ của gia đình) và thuốc hết hạn. Mỗi máy bật riêng. Thông báo có thể đến chậm tới khoảng 5 phút.</p>
+      {state && <p className={state === 'on' ? 'alert ok' : state === 'off' ? '' : 'alert warn'}>{STATE_TEXT[state]}</p>}
+      <div className="row wrap">
+        {state === 'off' && <button className="btn primary" disabled={busy || !online} onClick={() => run(() => enablePush(ctx.family_id!), 'Đã bật thông báo trên máy này.')}>Bật thông báo</button>}
+        {state === 'on' && <>
+          <button className="btn" disabled={busy || !online} onClick={() => run(() => requestTestPush(ctx.family_id!), 'Đã gửi yêu cầu. Thông báo thử sẽ đến trong khoảng 5 phút.')}>Gửi thông báo thử</button>
+          <button className="btn danger" disabled={busy || !online} onClick={() => run(disablePush, 'Đã tắt thông báo trên máy này.')}>Tắt</button>
+        </>}
+      </div>
+      <p className="muted small">Thông báo chỉ để nhắc. App không tự ghi là đã uống: luôn cần mở app và bấm xác nhận.</p>
+    </div>
   );
 }

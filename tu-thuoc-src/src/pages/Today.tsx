@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useApp } from '../ctx';
-import { dayDoses, ensureDoseEvents, type DayDose, type DoseStatus } from '../lib/api';
+import { assignTask, dayDoses, ensureDoseEvents, type DayDose, type DoseStatus, type Task } from '../lib/api';
+import { TASK_STATUS, useTasks } from './Tasks';
 import { useCabinets, useMedicines, useMembers, useStock, totals } from '../lib/data';
 import { friendlyError } from '../lib/errors';
 import { fmtDate, fmtNum, parseNum, todayISO } from '../lib/format';
@@ -25,6 +26,14 @@ export default function Today() {
   const queue = useQueue(ctx.user_id);
   const [act, setAct] = useState<DayDose | null>(null);
   const [adhoc, setAdhoc] = useState(false);
+  const [assign, setAssign] = useState<DayDose | null>(null);
+  const tasks = useTasks();
+  const taskFor = useMemo(() => {
+    const m = new Map<string, Task>();
+    for (const t of tasks.data ?? []) if (!m.has(t.dose_event_id) || ['pending', 'accepted', 'in_progress', 'overdue'].includes(t.status)) m.set(t.dose_event_id, t);
+    return m;
+  }, [tasks.data]);
+  const myOpen = (tasks.data ?? []).filter((t) => t.mine && ['pending', 'accepted', 'in_progress', 'overdue'].includes(t.status)).length;
 
   const fetcher = useCallback(async () => {
     // Sinh lịch dự kiến cho ngày đang xem (chỉ là lịch, không ghi nhận gì). Ngày quá xa thì chỉ đọc.
@@ -61,6 +70,7 @@ export default function Today() {
         {date !== today && <button className="btn ghost sm" onClick={() => nav(today)}>Về hôm nay</button>}
       </div>
 
+      <a className="btn block" href="#/viec">Việc cho uống thuốc{myOpen ? ` (${myOpen} việc của bạn)` : ''}</a>
       <p className="muted small">App <strong>không tự đánh dấu</strong> đã uống khi đến giờ. Chỉ khi bạn bấm xác nhận thì mới ghi nhận và trừ kho.</p>
 
       {problems.length > 0 && (
@@ -112,7 +122,12 @@ export default function Today() {
                     </div>
                     <span className={`badge ${st.cls}`}>{st.text}</span>
                   </div>
+                  {taskFor.get(d.dose_event_id) && (() => { const t = taskFor.get(d.dose_event_id)!; return (
+                    <div className="muted small">Việc: giao cho <strong>{t.assignee_name}</strong> · <span className={`badge ${TASK_STATUS[t.status].cls}`}>{TASK_STATUS[t.status].text}</span></div>); })()}
                   {canAct && <button className="btn primary block" style={{ marginTop: 8 }} onClick={() => setAct(d)}>Ghi nhận liều này</button>}
+                  {d.can_log && d.status === 'pending' && !queued && date >= today && online
+                    && !['pending', 'accepted', 'in_progress', 'overdue'].includes(taskFor.get(d.dose_event_id)?.status ?? '')
+                    && <button className="btn sm" onClick={() => setAssign(d)}>Giao cho người khác cho uống</button>}
                   {d.status === 'pending' && date > today && <p className="muted small">Chưa đến ngày, chưa ghi nhận được.</p>}
                   {d.status === 'pending' && !d.can_log && <p className="muted small">Bạn chỉ được xem liều này.</p>}
                 </div>
@@ -124,6 +139,7 @@ export default function Today() {
 
       {!online && <p className="muted small">Đang mất mạng: vẫn ghi nhận liều được, dữ liệu lưu trên máy và tự gửi khi có mạng. Tồn kho hiển thị có thể chưa cập nhật.</p>}
       {act && <DoseModal d={act} onClose={() => setAct(null)} onDone={(msg) => { setAct(null); toast(msg); q.reload(); }} />}
+      {assign && <AssignModal d={assign} onClose={() => setAssign(null)} onDone={(msg) => { setAssign(null); toast(msg); tasks.reload(); }} />}
       {adhoc && <AdhocModal onClose={() => setAdhoc(false)} onDone={(msg) => { setAdhoc(false); toast(msg); q.reload(); }} />}
     </Page>
   );
@@ -241,6 +257,35 @@ function AdhocModal({ onClose, onDone }: { onClose: () => void; onDone: (msg: st
       </Field>
       <Field label="Lý do / ghi chú"><input className="input" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Ví dụ: sốt 38,5 độ" /></Field>
       <button className="btn primary block" onClick={save} disabled={busy}>{busy ? 'Đang ghi…' : 'Ghi nhận'}</button>
+    </Modal>
+  );
+}
+
+function AssignModal({ d, onClose, onDone }: { d: DayDose; onClose: () => void; onDone: (msg: string) => void }) {
+  const toast = useToast();
+  const members = useMembers();
+  const [who, setWho] = useState('');
+  const [busy, setBusy] = useState(false);
+  const options = (members.data ?? []).filter((m) => m.active && m.user_id);
+  const save = async () => {
+    setBusy(true);
+    try {
+      const r = await assignTask(d.dose_event_id, who);
+      if (r.ok === false) toast(friendlyError(r.code ?? 'error'), 'error');
+      else onDone('Đã giao việc. Người được giao sẽ thấy trong mục Việc cho uống thuốc (và nhận thông báo nếu đã bật).');
+    } catch (e) { toast(friendlyError(e), 'error'); } finally { setBusy(false); }
+  };
+  return (
+    <Modal title="Giao việc cho uống thuốc" onClose={onClose}>
+      <p><strong>{d.member_name}</strong> · {d.medicine_name} {fmtNum(d.planned_qty)} {d.base_unit} · {d.slot_label} {hhmm(d.scheduled_at)}</p>
+      <Field label="Giao cho" hint="Chỉ người có tài khoản mới nhận được việc.">
+        <select className="input" value={who} onChange={(e) => setWho(e.target.value)}>
+          <option value="">Chọn người</option>
+          {options.map((m) => <option key={m.id} value={m.id}>{m.display_name}</option>)}
+        </select>
+      </Field>
+      <p className="muted small">Người được giao phải bấm "Nhận việc" rồi "Đã cho uống". Quá 30 phút chưa xác nhận, bạn và quản trị viên sẽ được báo.</p>
+      <button className="btn primary block" disabled={!who || busy} onClick={save}>Giao việc</button>
     </Modal>
   );
 }

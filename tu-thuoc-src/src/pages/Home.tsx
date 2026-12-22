@@ -1,16 +1,18 @@
+import { useState } from 'react';
 import { useApp } from '../ctx';
-import { useCabinets, useExpiry, useMedicines, useStock, totals } from '../lib/data';
+import { lowStock, snoozeAlert } from '../lib/api';
+import { friendlyError } from '../lib/errors';
+import { useQuery } from '../lib/useQuery';
+import { useCabinets, useExpiry, useMedicines, useStock } from '../lib/data';
 import { fmtDate, fmtNum, todayISO, daysBetween } from '../lib/format';
-import { ErrorBox, Loading, Page, Stale } from '../components/ui';
+import { ErrorBox, Loading, Page, Stale, useOnline, useToast } from '../components/ui';
 
 export default function Home() {
   const { ctx } = useApp();
   const meds = useMedicines(), cabs = useCabinets(), stock = useStock(), exp = useExpiry();
   const today = todayISO();
-  const { byMed } = totals(stock.data, today);
   const expired = (exp.data ?? []).filter((x) => x.state === 'expired');
   const expiring = (exp.data ?? []).filter((x) => x.state === 'expiring');
-  const low = (meds.data ?? []).filter((m) => m.min_stock != null && m.low_stock_alert_enabled && (byMed.get(m.id) ?? 0) < m.min_stock);
   const err = meds.error || cabs.error || stock.error || exp.error;
 
   return (
@@ -48,18 +50,50 @@ export default function Home() {
           ))}</div>
         </section>
       )}
-      {low.length > 0 && (
-        <section className="card" aria-labelledby="h-low">
-          <h2 id="h-low">Dưới mức tồn tối thiểu</h2>
-          <div className="list">{low.map((m) => (
-            <a key={m.id} className="item" href={`#/thuoc/${m.id}`}><div className="grow"><b>{m.name}</b><div className="muted">còn {fmtNum(byMed.get(m.id) ?? 0)} / tối thiểu {fmtNum(m.min_stock)} {m.base_unit}</div></div><span className="badge amber">Cần mua</span></a>
-          ))}</div>
-        </section>
-      )}
+      <LowStockCard />
       {meds.data && meds.data.length === 0 && (
         <div className="card"><h2>Bắt đầu</h2><p>Thêm loại thuốc đầu tiên, rồi nhập kho theo từng lô (có hạn dùng và giá mua).</p></div>
       )}
-      <p className="muted small">Cảnh báo theo số ngày còn lại theo lịch dùng sẽ có khi làm phần đợt dùng thuốc (đợt B).</p>
     </Page>
+  );
+}
+
+// Sắp hết: theo lịch dùng (còn ≤ N ngày) hoặc dưới mức tồn tối thiểu (thuốc không có lịch). Máy chủ tính.
+function LowStockCard() {
+  const { ctx } = useApp();
+  const online = useOnline();
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const q = useQuery(`${ctx.user_id}:${ctx.family_id}:low`, () => lowStock(ctx.family_id!));
+  const now = Date.now();
+  const list = (q.data ?? []).filter((x) => !x.snoozed_until || Date.parse(x.snoozed_until) <= now);
+  if (q.error) return <ErrorBox msg={q.error} retry={q.reload} />;
+  if (!list.length) return null;
+  const snooze = async (mid: string, cid: string) => {
+    setBusy(true);
+    try { await snoozeAlert(ctx.family_id!, mid, cid, new Date(now + 864e5).toISOString()); toast('Sẽ nhắc lại sau 1 ngày.'); q.reload(); }
+    catch (e) { toast(friendlyError(e), 'error'); } finally { setBusy(false); }
+  };
+  return (
+    <section className="card" aria-labelledby="h-low">
+      <h2 id="h-low">Thuốc sắp hết</h2>
+      <div className="list">{list.map((x) => (
+        <div key={x.medicine_id + x.cabinet_id} className="dose">
+          <div className="row between">
+            <div className="grow"><b>{x.medicine_name}</b>
+              <div className="muted small">{x.cabinet_name}{x.member_names ? ` · đang dùng: ${x.member_names}` : ''}</div>
+              <div className="small">Còn {fmtNum(x.available)} {x.base_unit}
+                {x.daily > 0 ? ` · dùng ${fmtNum(x.daily)} ${x.base_unit}/ngày · dự kiến hết sau ${Math.floor(x.available / x.daily)} ngày` : x.min_stock != null ? ` · tối thiểu ${fmtNum(x.min_stock)}` : ''}</div>
+            </div>
+            <span className={`badge ${x.days != null && x.days <= 1 ? 'red' : 'amber'}`}>Cần mua</span>
+          </div>
+          {online && <div className="row wrap">
+            <a className="btn sm primary" href={`#/nhap-kho?thuoc=${x.medicine_id}&kho=${x.cabinet_id}`}>Nhập thêm</a>
+            <button className="btn sm" disabled={busy} onClick={() => snooze(x.medicine_id, x.cabinet_id)}>Nhắc lại sau 1 ngày</button>
+          </div>}
+        </div>
+      ))}</div>
+      <p className="muted small">Báo khi còn ≤ {ctx.settings?.low_stock_days ?? 3} ngày theo lịch dùng. Nhập thêm thuốc sẽ tự tính lại.</p>
+    </section>
   );
 }

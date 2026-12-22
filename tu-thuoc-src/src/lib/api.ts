@@ -144,14 +144,43 @@ export const dayDoses = async (household: string, date: string) =>
 
 // Ghi liều / dùng lẻ: mã giao dịch do máy tạo, giữ nguyên khi gửi lại từ hàng đợi offline.
 export type DoseStatus = 'taken' | 'given' | 'skipped' | 'adjusted';
-export interface RecordDoseArgs { dose_event: string; status: DoseStatus; qty: number | null; reason: string | null; device_time: string }
+export interface RecordDoseArgs { dose_event: string; status: DoseStatus; qty: number | null; reason: string | null; device_time: string; task?: string | null }
 export interface AdhocArgs { medicine: string; cabinet: string; patient: string; qty: number; performed_by: string | null; reason: string | null }
 export interface WriteResult { ok: boolean; code?: string; replayed?: boolean; [k: string]: unknown }
 export const recordDose = async (txId: string, a: RecordDoseArgs) =>
   unwrap<WriteResult>(await med().rpc('record_dose', {
-    p_tx: txId, p_dose_event: a.dose_event, p_status: a.status, p_qty: a.qty, p_reason: a.reason, p_task: null, p_device_time: a.device_time,
+    p_tx: txId, p_dose_event: a.dose_event, p_status: a.status, p_qty: a.qty, p_reason: a.reason, p_task: a.task ?? null, p_device_time: a.device_time,
   }));
 export const recordAdhoc = async (txId: string, a: AdhocArgs) =>
   unwrap<WriteResult>(await med().rpc('record_adhoc_use', {
     p_tx: txId, p_medicine: a.medicine, p_cabinet: a.cabinet, p_patient: a.patient, p_qty: a.qty, p_performed_by: a.performed_by, p_reason: a.reason,
   }));
+
+// ---------- Giao việc, sắp hết thuốc, thông báo (đợt C) ----------
+export type TaskStatus = 'pending' | 'accepted' | 'in_progress' | 'completed' | 'rejected' | 'overdue' | 'cancelled' | 'transferred';
+export interface Task {
+  task_id: string; status: TaskStatus; due_at: string; is_primary: boolean; dose_event_id: string; dose_status: string;
+  patient_member_id: string; patient_name: string; assignee_member_id: string; assignee_name: string; assigned_by_name: string;
+  medicine_name: string; planned_qty: number; base_unit: string; slot_label: string; cabinet_name: string | null;
+  available: number | null; last_reason: string | null; mine: boolean; assigned_by_me: boolean;
+}
+export interface LowStock {
+  medicine_id: string; cabinet_id: string; medicine_name: string; cabinet_name: string; base_unit: string; member_names: string | null;
+  available: number; daily: number; days: number | null; min_stock: number | null; snoozed_until: string | null;
+}
+export const myTasks = async (household: string) =>
+  num(unwrap<Task[]>(await med().rpc('my_tasks', { p_household: household })), ['planned_qty', 'available']);
+export const assignTask = async (doseEvent: string, assignee: string) =>
+  unwrap<WriteResult>(await med().rpc('assign_task', { p_tx: tx(), p_dose_event: doseEvent, p_assignee: assignee, p_primary: true }));
+export const transitionTask = async (task: string, to: TaskStatus, reason: string | null = null, newAssignee: string | null = null) =>
+  unwrap<WriteResult>(await med().rpc('transition_task', { p_tx: tx(), p_task: task, p_to: to, p_reason: reason, p_new_assignee: newAssignee }));
+export const lowStock = async (household: string) =>
+  num(unwrap<LowStock[]>(await med().rpc('low_stock_status', { p_household: household })), ['available', 'daily', 'days', 'min_stock']);
+export const snoozeAlert = async (household: string, medicine: string, cabinet: string, until: string | null, disabled = false) =>
+  unwrap(await med().from('alert_settings').upsert({ household_id: household, medicine_id: medicine, cabinet_id: cabinet, snoozed_until: until, disabled },
+    { onConflict: 'medicine_id,cabinet_id' }).select().single());
+export const vapidPublicKey = async () => unwrap<string | null>(await med().rpc('get_vapid_public_key'));
+export const registerPush = async (household: string, subscription: unknown) =>
+  unwrap<string>(await med().rpc('register_web_push', { p_household: household, p_subscription: subscription, p_user_agent: navigator.userAgent }));
+export const unregisterPush = async (endpoint: string) => unwrap(await med().rpc('unregister_web_push', { p_endpoint: endpoint }));
+export const requestTestPush = async (household: string) => unwrap<string>(await med().rpc('request_test_push', { p_household: household }));
