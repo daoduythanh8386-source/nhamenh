@@ -3,6 +3,18 @@ import { saveMedicine, type Medicine } from '../lib/api';
 import { friendlyError } from '../lib/errors';
 import { parseNum } from '../lib/format';
 import { Field, Modal, useToast } from './ui';
+import { LabelScanner, type FieldKey } from './LabelScanner';
+import { uploadPhoto } from '../lib/photos';
+
+// Số lô / hạn dùng đọc từ vỏ khi thêm thuốc: giữ tạm trên máy để điền sẵn khi nhập kho thuốc này.
+export const SCAN_KEY = 'tu-thuoc.vo-thuoc';
+export function takeScan(medicineId: string): { lot_no?: string; expiry_date?: string } | null {
+  try {
+    const j = JSON.parse(sessionStorage.getItem(SCAN_KEY) ?? 'null');
+    if (j && j.medicine_id === medicineId) { sessionStorage.removeItem(SCAN_KEY); return j; }
+  } catch { /* bỏ qua */ }
+  return null;
+}
 
 export const BASE_UNITS = ['viên', 'ml', 'giọt', 'gói', 'ống', 'miếng', 'lần xịt', 'g', 'liều'];
 
@@ -19,6 +31,19 @@ export default function MedicineForm({ householdId, memberId, initial, onClose, 
   });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [scan, setScan] = useState<{ file: File; keep: boolean; lot_no?: string; expiry_date?: string } | null>(null);
+  const applyScan = (v: Partial<Record<FieldKey, string>>, file: File) => {
+    setF((o) => ({
+      ...o,
+      name: v.name ?? o.name, active_ingredient: v.active_ingredient ?? o.active_ingredient, strength: v.strength ?? o.strength,
+      dosage_form: v.dosage_form ?? o.dosage_form, manufacturer: v.manufacturer ?? o.manufacturer,
+      storage_instructions: v.storage ?? o.storage_instructions,
+      base_unit: !initial && v.base_unit ? v.base_unit : o.base_unit,
+      notes: v.registration && !o.notes.includes(v.registration) ? `${o.notes ? o.notes + '\n' : ''}Số đăng ký: ${v.registration}` : o.notes,
+    }));
+    setScan({ file, keep: true, lot_no: v.lot_no, expiry_date: v.expiry_date });
+    toast('Đã điền. Hãy soát lại trước khi lưu.');
+  };
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
 
   const save = async () => {
@@ -39,12 +64,23 @@ export default function MedicineForm({ householdId, memberId, initial, onClose, 
         ...(initial ? {} : { created_by: memberId }),
       } as Partial<Medicine> & { household_id: string; name: string });
       toast(initial ? 'Đã lưu thay đổi.' : 'Đã thêm thuốc.');
+      if (scan) {
+        if (scan.lot_no || scan.expiry_date) sessionStorage.setItem(SCAN_KEY, JSON.stringify({ medicine_id: m.id, lot_no: scan.lot_no, expiry_date: scan.expiry_date }));
+        if (scan.keep) await uploadPhoto(householdId, m.id, memberId, 'box', scan.file).catch((e) => toast(`Chưa lưu được ảnh vỏ thuốc: ${friendlyError(e)}`, 'error'));
+      }
       onSaved(m);
     } catch (e) { setErr(friendlyError(e)); } finally { setBusy(false); }
   };
 
   return (
     <Modal title={initial ? 'Sửa thông tin thuốc' : 'Thêm thuốc'} onClose={onClose}>
+      <LabelScanner keys={['name', 'active_ingredient', 'strength', 'dosage_form', 'base_unit', 'manufacturer', 'registration', 'storage', 'lot_no', 'expiry_date']} onApply={applyScan} />
+      {scan && (
+        <div className="alert ok">
+          <label className="check"><input type="checkbox" checked={scan.keep} onChange={(e) => setScan({ ...scan, keep: e.target.checked })} /> Lưu ảnh vỏ thuốc này vào ảnh của thuốc</label>
+          {(scan.lot_no || scan.expiry_date) && <p className="small">Số lô{scan.expiry_date ? ' và hạn dùng' : ''} sẽ được điền sẵn khi bạn nhập kho thuốc này.</p>}
+        </div>
+      )}
       <Field label="Tên thuốc (bắt buộc)"><input className="input" value={f.name} onChange={set('name')} placeholder="Như trên vỏ hộp" /></Field>
       <div className="grid2">
         <Field label="Hoạt chất"><input className="input" value={f.active_ingredient} onChange={set('active_ingredient')} /></Field>

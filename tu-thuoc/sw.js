@@ -2,7 +2,10 @@
    - Trang: lấy mạng trước, mất mạng thì dùng bản đã lưu của CHÍNH Tủ thuốc.
    - Tệp tĩnh trong /tu-thuoc/: dùng bản lưu, đồng thời cập nhật nền.
    - Không lưu dữ liệu từ máy chủ khác (Supabase): dữ liệu offline do app tự lưu trong IndexedDB. */
-const CACHE = 'tu-thuoc-mxyiifu5';
+const CACHE = 'tu-thuoc-mxyktt7e';
+// Bộ đọc chữ vỏ thuốc (~16 MB) chỉ tải khi dùng lần đầu, lưu riêng để không phải tải lại mỗi lần app cập nhật.
+// Đổi tên này khi thay phiên bản tesseract hoặc dữ liệu ngôn ngữ.
+const OCR_CACHE = 'tu-thuoc-ocr-v7';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/favicon-32.png'];
 
 self.addEventListener('install', (e) => {
@@ -12,7 +15,7 @@ self.addEventListener('install', (e) => {
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys()
-      .then((ks) => Promise.all(ks.filter((k) => k.startsWith('tu-thuoc-') && k !== CACHE).map((k) => caches.delete(k))))
+      .then((ks) => Promise.all(ks.filter((k) => k.startsWith('tu-thuoc-') && k !== CACHE && k !== OCR_CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
@@ -23,6 +26,15 @@ self.addEventListener('fetch', (e) => {
   if (url.origin !== self.location.origin) return;
   const scope = new URL(self.registration.scope).pathname;
   if (!url.pathname.startsWith(scope)) return;
+  if (url.pathname.startsWith(scope + 'ocr/')) {
+    e.respondWith(
+      caches.open(OCR_CACHE).then((c) => c.match(req).then((hit) => hit || fetch(req).then((res) => {
+        if (res.ok) e.waitUntil(c.put(req, res.clone()));
+        return res;
+      }))),
+    );
+    return;
+  }
   if (req.mode === 'navigate') {
     e.respondWith(
       fetch(req)

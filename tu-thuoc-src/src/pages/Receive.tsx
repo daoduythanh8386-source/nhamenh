@@ -6,6 +6,8 @@ import { friendlyError } from '../lib/errors';
 import { fmtMoney, fmtNum, parseNum, todayISO } from '../lib/format';
 import { atLeast, cabinetLevel } from '../lib/perm';
 import { toBase } from '../lib/units';
+import { LabelScanner } from '../components/LabelScanner';
+import { takeScan } from '../components/MedicineForm';
 import { Field, go, hashQuery, Loading, Page, useOnline, useToast } from '../components/ui';
 
 // Tiền gõ kiểu Việt Nam: "120.000" hoặc "120000" đều là 120 nghìn đồng.
@@ -25,8 +27,10 @@ export default function Receive() {
   const [medId, setMedId] = useState(q.get('thuoc') ?? '');
   const [cabId, setCabId] = useState(q.get('kho') ?? '');
   const [parts, setParts] = useState<Record<string, string>>({});
-  const [expiry, setExpiry] = useState('');
-  const [lot, setLot] = useState('');
+  // Điền sẵn số lô / hạn dùng nếu vừa chụp vỏ khi thêm thuốc này.
+  const [pre] = useState(() => (q.get('thuoc') ? takeScan(q.get('thuoc')!) : null));
+  const [expiry, setExpiry] = useState(pre?.expiry_date ?? '');
+  const [lot, setLot] = useState(pre?.lot_no ?? '');
   const [bought, setBought] = useState(todayISO());
   const [price, setPrice] = useState('');
   const [place, setPlace] = useState('');
@@ -104,6 +108,9 @@ export default function Receive() {
       )}
       <div className="card">
         <div className="grid2">
+          {pre && <div className="alert info">Số lô và hạn dùng được điền từ ảnh vỏ thuốc vừa chụp. Hãy soát lại với chữ trên hộp.</div>}
+          <LabelScanner title="Chụp vỏ để đọc số lô, hạn dùng" keys={['lot_no', 'expiry_date']}
+            onApply={(v) => { if (v.lot_no) setLot(v.lot_no); if (v.expiry_date) setExpiry(v.expiry_date); toast('Đã điền. Hãy soát lại trước khi lưu.'); }} />
           <Field label="Hạn dùng in trên hộp (bắt buộc)"><input className="input" type="date" min={today} value={expiry} onChange={(e) => setExpiry(e.target.value)} /></Field>
           <Field label="Số lô"><input className="input" value={lot} onChange={(e) => setLot(e.target.value)} /></Field>
           <Field label="Ngày mua"><input className="input" type="date" max={today} value={bought} onChange={(e) => setBought(e.target.value)} /></Field>
