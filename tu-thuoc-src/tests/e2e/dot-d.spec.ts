@@ -73,12 +73,12 @@ test('D05 khôi phục: xem trước rồi mới thêm lại dòng đã mất; t
   const gone = (await sql(`delete from medicine.member_permissions where id = (select id from medicine.member_permissions limit 1) returning id`));
   expect(gone.length).toBe(1);
   await owner.reload();
-  await owner.getByLabel('Chọn tệp sao lưu (.json)').setInputFiles(backupFile);
+  await owner.getByLabel('Chọn tệp sao lưu (.json hoặc .zip)').setInputFiles(backupFile);
   await expect(owner.getByText('Sẽ thêm lại 1 dòng:')).toBeVisible();
   await expect(owner.getByText('Quyền xem: 1')).toBeVisible();
   const btn = owner.getByRole('button', { name: 'Khôi phục', exact: true });
   await expect(btn).toBeDisabled();
-  await owner.getByText('Tôi đã xem và muốn thêm lại các dòng trên').click();
+  await owner.getByText('Tôi đã xem và muốn thêm lại những gì còn thiếu').click();
   await btn.click();
   await toast(owner, 'Đã khôi phục 1 dòng còn thiếu.');
   expect((await sql(`select 1 from medicine.member_permissions where id = $1`, [gone[0].id])).length).toBe(1);
@@ -87,7 +87,7 @@ test('D05 khôi phục: xem trước rồi mới thêm lại dòng đã mất; t
 
 test('D06 tệp không phải bản sao lưu: báo rõ, không ghi gì', async () => {
   fs.writeFileSync('/tmp/e2e-sai.json', '{"format":"khac"}');
-  await owner.getByLabel('Chọn tệp sao lưu (.json)').setInputFiles('/tmp/e2e-sai.json');
+  await owner.getByLabel('Chọn tệp sao lưu (.json hoặc .zip)').setInputFiles('/tmp/e2e-sai.json');
   await expect(owner.getByText('Tệp sao lưu không đúng hoặc đã bị sửa. Không có gì được ghi.')).toBeVisible();
 });
 

@@ -142,7 +142,7 @@ function Viewer({ photos, index, onIndex, onClose, who, canDelete, onDeleted }: 
   };
   const touch = useRef<{ x: number; y: number } | null>(null);
   const del = async () => {
-    if (!window.confirm('Xoá ảnh này? Không khôi phục lại được.')) return;
+    if (!window.confirm('Xoá ảnh này? Chỉ lấy lại được từ bản sao lưu kèm ảnh (.zip).')) return;
     try { await deletePhoto(p); onDeleted(); } catch (e) { toast(friendlyError(e), 'error'); }
   };
 
