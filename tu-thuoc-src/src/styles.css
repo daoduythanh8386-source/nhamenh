@@ -207,3 +207,23 @@ button.chip { border: 0; font: inherit; cursor: pointer; }
 .scan-review { display: grid; gap: 10px; }
 .scan-row { display: grid; gap: 4px; background: #fff; border-radius: 12px; padding: 8px 10px; border: 1px solid var(--slate-200); }
 .scan-row.low { border-color: var(--amber-600); background: var(--amber-50); }
+
+/* Trung tâm thông báo */
+.bell { position: relative; background: rgb(255 255 255 / 0.16); width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; flex: none; text-decoration: none; }
+.bell:hover { background: rgb(255 255 255 / 0.26); }
+.bell .badge { position: absolute; top: -4px; right: -4px; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 999px; background: #ef4444; color: #fff;
+  font-size: 0.7rem; font-weight: 700; display: grid; place-items: center; box-shadow: 0 0 0 2px var(--leaf-700); }
+.chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+.chips .chip { flex: none; }
+.notices { padding: 4px; display: grid; }
+.notice { display: flex; gap: 12px; align-items: flex-start; text-align: left; background: none; border: 0; font: inherit; color: inherit; cursor: pointer;
+  padding: 12px; border-radius: 12px; width: 100%; }
+.notice + .notice { border-top: 1px solid var(--slate-100); }
+.notice:hover { background: var(--slate-50, #f8fafc); }
+.notice.unread { background: var(--leaf-50); }
+.notice.unread b::after { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--leaf-600); margin-left: 6px; vertical-align: middle; }
+.notice .nbody { display: grid; gap: 3px; min-width: 0; flex: 1; }
+.notice .ntext { white-space: pre-line; color: var(--slate-700, #334155); overflow-wrap: anywhere; }
+.nic { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; flex: none; background: var(--leaf-50); color: var(--leaf-700); }
+.nic.red { background: var(--red-50); color: var(--red-700); } .nic.amber { background: var(--amber-50); color: var(--amber-800); }
+.nic.blue { background: var(--brand-50); color: var(--brand-700); } .nic.green { background: var(--leaf-100); color: var(--leaf-800); }

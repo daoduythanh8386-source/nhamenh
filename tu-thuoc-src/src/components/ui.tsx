@@ -32,6 +32,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 }
 
 // ---------- Khung trang ----------
+// Nút chuông (do khung app cung cấp) hiện ở góc phải mọi trang.
+export const TopbarExtra = createContext<ReactNode>(null);
+
 export function Page({ title, sub, back, actions, children }: { title: string; sub?: string; back?: string; actions?: ReactNode; children: ReactNode }) {
   useEffect(() => { document.title = `${title} – Tủ thuốc`; }, [title]);
   return (
@@ -40,6 +43,7 @@ export function Page({ title, sub, back, actions, children }: { title: string; s
         {back !== undefined && <button className="back" aria-label="Quay lại" onClick={() => (back ? go(back) : history.back())}><Icon name="back" /></button>}
         <div className="ttl"><h1>{title}</h1>{sub && <span className="sub">{sub}</span>}</div>
         {actions}
+        {useContext(TopbarExtra)}
       </header>
       <OfflineBanner />
       <main className="main">{children}</main>

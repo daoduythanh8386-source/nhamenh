@@ -215,3 +215,12 @@ export const listAutoBackups = async (household: string) =>
 export const getAutoBackup = async (id: string) => unwrap<unknown>(await med().rpc('get_auto_backup', { p_backup: id }));
 export const restoreHousehold = async (household: string, backup: unknown, apply: boolean) =>
   unwrap<RestoreResult>(await med().rpc('restore_household', { p_household: household, p_backup: backup, p_apply: apply }));
+
+// ---------- Trung tâm thông báo ----------
+export type NoticeKind = 'dose' | 'task' | 'overdue' | 'low_stock' | 'expiry' | 'test';
+export interface Notice { id: string; kind: NoticeKind; title: string; body: string; url: string; created_at: string; read_at: string | null }
+export const myNotifications = async (h: string, before: string | null, limit = 30, kind: NoticeKind | null = null) =>
+  unwrap<Notice[]>(await med().rpc('my_notifications', { p_household: h, p_before: before, p_limit: limit, p_kind: kind }));
+export const unreadNotifications = async (h: string) => unwrap<number>(await med().rpc('unread_notifications', { p_household: h }));
+export const markNotificationsRead = async (h: string, ids: string[] | null) =>
+  unwrap<number>(await med().rpc('mark_notifications_read', { p_household: h, p_ids: ids }));

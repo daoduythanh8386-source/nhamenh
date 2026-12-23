@@ -195,9 +195,14 @@ async function rest(req, res, name, url) {
         if (!meta.rowCount) throw Object.assign(new Error(`Không có hàm ${schema}.${fn}`), { status: 404, code: 'PGRST202' });
         const args = body || {};
         const params = [];
+        // Như PostgREST: mảng JSON gửi vào tham số kiểu mảng (uuid[], text[]…) thành mảng Postgres; còn lại (jsonb) gửi dạng JSON.
+        const arrArgs = new Set((await c.query(
+          `select a.n from pg_proc p join pg_namespace ns on ns.oid = p.pronamespace,
+             unnest(p.proargnames, p.proargtypes::oid[]) a(n, t) join pg_type ty on ty.oid = a.t
+           where ns.nspname = $1 and p.proname = $2 and ty.typcategory = 'A'`, [schema, fn])).rows.map((x) => x.n));
         const list = Object.entries(args).map(([k, v]) => {
           if (!IDENT.test(k)) throw Object.assign(new Error('bad arg'), { status: 400 });
-          params.push(v !== null && typeof v === 'object' ? JSON.stringify(v) : v);
+          params.push(Array.isArray(v) && arrArgs.has(k) ? v : v !== null && typeof v === 'object' ? JSON.stringify(v) : v);
           return `"${k}" => $${params.length}`;
         }).join(', ');
         const call = `"${schema}"."${fn}"(${list})`;
