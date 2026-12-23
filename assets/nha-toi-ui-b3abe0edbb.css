@@ -29,13 +29,19 @@ body { background: #f6f8fa; -webkit-font-smoothing: antialiased; }
 /* ---------- Đầu trang ---------- */
 #root header { background: var(--nt-head); box-shadow: 0 2px 12px rgb(4 120 87 / 0.18); backdrop-filter: none; z-index: 20; }
 #root header > svg { display: none; }
-#root header.relative { height: calc(148px + env(safe-area-inset-top)); overflow: visible; border-radius: 0 0 1.5rem 1.5rem;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 420 90'%3E%3Cg fill='%23fff'%3E%3Cpath opacity='.07' d='M0 90V62q70-34 150-12t150-8 120 6v42z'/%3E%3Cpath opacity='.09' d='M250 90V52l-7 0 33-28 33 28-7 0v38zM318 90V60l-6 0 25-21 25 21-6 0v30z'/%3E%3Cpath opacity='.08' d='M0 90V80q110-22 220-6t200-8v24z'/%3E%3C/g%3E%3C/svg%3E") right bottom / 420px 90px no-repeat, var(--nt-head); }
+/* --nt-bu: dải bù phía dưới ở cỡ màn hình hẹp để chữ và nút không đè lên tranh. */
+/* Tranh đầu trang chủ: nhà mái Thái, sân rộng, VF 9 và gia đình. Có hai bản: điện thoại và màn hình rộng. */
+#root header.relative { --nt-bu: 0px; height: calc(69vw + 26px + var(--nt-bu) + env(safe-area-inset-top)); overflow: visible; border-radius: 0 0 1.5rem 1.5rem;
+  background: url(./tranh-dau-trang-dien-thoai-5e3036bb.svg) center bottom var(--nt-bu) / 104% auto no-repeat, linear-gradient(#047857 50%, #064e3b 50%); }
+@media (min-width: 480px) { #root header.relative { height: calc(min(41.7vw, 300px) + 24px + var(--nt-bu) + env(safe-area-inset-top)); background-image: url(./tranh-dau-trang-may-tinh-6e6fa533.svg), linear-gradient(#047857 50%, #064e3b 50%); background-size: 278vw auto, auto; } }
+@media (min-width: 720px) { #root header.relative { height: calc(300px + env(safe-area-inset-top)); background-size: max(2000px, 100%) auto, auto; } }
+@media (max-width: 379px) { #root header.relative { --nt-bu: 22px; } #root header.relative > p { font-size: 0.75rem !important; white-space: nowrap; } }
+@media (min-width: 480px) and (max-width: 719px) { #root header.relative { --nt-bu: 20px; } }
 #root header img { box-shadow: 0 0 0 2px rgb(255 255 255 / 0.85); }
 #root header .brand-3d { -webkit-text-stroke: 0; font-weight: 700; letter-spacing: -0.01em; font-size: 1.35rem; }
 #root header.relative .brand-3d { font-size: 1.6rem; }
 #root header .brand-3d > span { color: #fff; text-shadow: none; }
-#root header.relative > p { color: #fff; font-style: normal; font-weight: 500; text-shadow: none; left: 1rem; bottom: 1.35rem; font-size: 0.9rem; max-width: calc(100% - 10.5rem); }
+#root header.relative > p { color: #fff; font-style: normal; font-weight: 500; text-shadow: none; left: 1rem; bottom: 0.95rem; font-size: 0.9rem; max-width: calc(100% - 10.5rem); }
 #root header a[aria-label^="Thông báo"] { width: 44px; height: 44px; background: rgb(255 255 255 / 0.16); color: #fff; box-shadow: none; }
 #root header a[aria-label^="Thông báo"]:hover { background: rgb(255 255 255 / 0.26); }
 #root header a[aria-label^="Thông báo"] > span { box-shadow: 0 0 0 2px #059669; }
@@ -49,8 +55,12 @@ body { background: #f6f8fa; -webkit-font-smoothing: antialiased; }
     -webkit-mask: var(--nt-pill) center / contain no-repeat; mask: var(--nt-pill) center / contain no-repeat;
     --nt-pill: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z'/%3E%3Cpath d='m8.5 8.5 7 7'/%3E%3C/svg%3E"); }
   /* Trang chủ: nút có chữ ở góc phải dưới của đầu trang, cuộn theo trang. */
-  body:has(#root header.relative) #tu-thuoc-loi-vao { position: absolute !important; top: calc(88px + env(safe-area-inset-top)) !important; right: 12px !important; bottom: auto !important; z-index: 19 !important;
+  body:has(#root header.relative) #tu-thuoc-loi-vao { position: absolute !important; top: calc(69vw - 26px + env(safe-area-inset-top)) !important; margin-top: 0; right: 12px !important; bottom: auto !important; z-index: 19 !important;
     min-height: 44px; background: #fff !important; color: #047857 !important; box-shadow: 0 2px 10px rgb(6 78 59 / 0.25) !important; z-index: 21 !important; }
+  @media (min-width: 480px) { body:has(#root header.relative) #tu-thuoc-loi-vao { top: calc(min(41.7vw, 300px) - 28px + env(safe-area-inset-top)) !important; } }
+  @media (max-width: 379px) { body:has(#root header.relative) #tu-thuoc-loi-vao { margin-top: 22px; } }
+  @media (min-width: 480px) and (max-width: 719px) { body:has(#root header.relative) #tu-thuoc-loi-vao { margin-top: 20px; } }
+  @media (min-width: 720px) { body:has(#root header.relative) #tu-thuoc-loi-vao { top: calc(248px + env(safe-area-inset-top)) !important; } }
   /* Các trang khác: nút tròn trên thanh đầu trang, cạnh chuông thông báo. */
   body:has(#root header.sticky) #tu-thuoc-loi-vao { position: fixed !important; top: max(0.5rem, env(safe-area-inset-top)) !important; right: 120px !important; bottom: auto !important; z-index: 21 !important;
     width: 44px; height: 44px; padding: 0 !important; justify-content: center; background: rgb(255 255 255 / 0.16) !important; box-shadow: none !important; }
@@ -125,7 +135,7 @@ nav[aria-label="Điều hướng chính"] a[aria-label="Trợ lý AI"] > span:fi
   #main { padding-bottom: 2rem; }
   #root header { padding-inline: max(12px, calc((100% - 60rem) / 2)); }
   #root header.sticky { padding-inline: max(12px, calc((100% - 48rem) / 2 + 12px)); }
-  #root header.relative { border-radius: 0; background-position: right max(160px, calc((100vw - 96px - 60rem) / 2 + 150px)) bottom, 0 0; }
+  #root header.relative { border-radius: 0; }
   #root header.relative > p { left: max(24px, calc((100% - 60rem) / 2 + 12px)); }
   #root header.relative ~ #main { max-width: 60rem; }
   section[aria-label="Thành viên gia đình"] article { grid-template-columns: 200px 1fr; }
