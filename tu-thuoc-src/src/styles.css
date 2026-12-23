@@ -227,3 +227,33 @@ button.chip { border: 0; font: inherit; cursor: pointer; }
 .nic { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; flex: none; background: var(--leaf-50); color: var(--leaf-700); }
 .nic.red { background: var(--red-50); color: var(--red-700); } .nic.amber { background: var(--amber-50); color: var(--amber-800); }
 .nic.blue { background: var(--brand-50); color: var(--brand-700); } .nic.green { background: var(--leaf-100); color: var(--leaf-800); }
+
+/* Bảng điều khiển: bộ lọc và số liệu nhanh */
+.filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 6px 0 10px; }
+@media (min-width: 720px) { .filters { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.filters .field { font-size: 0.8rem; gap: 3px; }
+.mini-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
+@media (min-width: 720px) { .mini-stats { grid-template-columns: repeat(6, 1fr); } }
+.mini-stats > div { background: var(--slate-100); border-radius: 10px; padding: 8px; display: grid; text-align: center; }
+.mini-stats b { font-size: 1.15rem; } .mini-stats span { font-size: 0.72rem; color: var(--slate-500); }
+.mini-stats .late { background: var(--red-50); } .mini-stats .late b { color: var(--red-700); }
+.dash-dose { text-decoration: none; color: inherit; gap: 10px; padding: 6px 0; }
+.dash-dose .tm { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--leaf-700); width: 44px; flex: none; }
+
+/* In / Lưu PDF: chỉ in phần nội dung báo cáo, nền trắng, không thanh điều hướng */
+.print-only { display: none; }
+@media print {
+  @page { size: A4; margin: 14mm; }
+  body { background: #fff !important; }
+  .nav, .topbar, .no-print, .queue-pill, .offline, .toast, .bell { display: none !important; }
+  .print-only { display: block !important; }
+  .print-head { margin-bottom: 10px; font-size: 11pt; }
+  .app, .main { padding: 0 !important; margin: 0 !important; max-width: none !important; }
+  .card { box-shadow: none !important; border: 1px solid #ccc; break-inside: avoid; }
+  .tbl { font-size: 10pt; }
+  a { color: inherit; text-decoration: none; }
+}
+.filters .input { width: 100%; min-width: 0; box-sizing: border-box; }
+.filters input[type="date"] { -webkit-appearance: none; appearance: none; }
+.dash-dose .grow { display: grid; min-width: 0; }
+.tbl td.num { white-space: nowrap; }

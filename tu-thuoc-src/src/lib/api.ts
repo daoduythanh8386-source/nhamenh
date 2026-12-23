@@ -224,3 +224,8 @@ export const myNotifications = async (h: string, before: string | null, limit = 
 export const unreadNotifications = async (h: string) => unwrap<number>(await med().rpc('unread_notifications', { p_household: h }));
 export const markNotificationsRead = async (h: string, ids: string[] | null) =>
   unwrap<number>(await med().rpc('mark_notifications_read', { p_household: h, p_ids: ids }));
+
+// ---------- Chi phí theo người nhà ----------
+export interface MemberCostRow { member_id: string | null; member_name: string; bought: number; used_value: number; used_count: number; unpriced_count: number }
+export const memberCostReport = async (h: string, from: string, to: string) =>
+  num(unwrap<MemberCostRow[]>(await med().rpc('member_cost_report', { p_household: h, p_from: from, p_to: to })), ['bought', 'used_value']);
