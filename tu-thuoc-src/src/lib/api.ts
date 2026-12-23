@@ -7,7 +7,7 @@ export interface Ctx {
   display_name: string | null; is_admin: boolean;
   settings: { timezone: string; low_stock_days: number; alert_times: string[]; expiry_warn_days: number } | null;
 }
-export interface Member { id: string; household_id: string; user_id: string | null; display_name: string; birth_date: string | null; notes: string | null; role: 'admin' | 'member'; active: boolean; family_member_id: string | null }
+export interface Member { id: string; household_id: string; user_id: string | null; display_name: string; birth_date: string | null; notes: string | null; role: 'admin' | 'member'; active: boolean; family_member_id: string | null; avatar_path?: string | null }
 export interface Cabinet { id: string; household_id: string; kind: 'personal' | 'shared' | 'reserve'; owner_member_id: string | null; name: string }
 export interface Medicine {
   id: string; household_id: string; name: string; active_ingredient: string | null; strength: string | null; dosage_form: string | null;
@@ -215,3 +215,17 @@ export const listAutoBackups = async (household: string) =>
 export const getAutoBackup = async (id: string) => unwrap<unknown>(await med().rpc('get_auto_backup', { p_backup: id }));
 export const restoreHousehold = async (household: string, backup: unknown, apply: boolean) =>
   unwrap<RestoreResult>(await med().rpc('restore_household', { p_household: household, p_backup: backup, p_apply: apply }));
+
+// ---------- Trung tâm thông báo ----------
+export type NoticeKind = 'dose' | 'task' | 'overdue' | 'low_stock' | 'expiry' | 'test';
+export interface Notice { id: string; kind: NoticeKind; title: string; body: string; url: string; created_at: string; read_at: string | null }
+export const myNotifications = async (h: string, before: string | null, limit = 30, kind: NoticeKind | null = null) =>
+  unwrap<Notice[]>(await med().rpc('my_notifications', { p_household: h, p_before: before, p_limit: limit, p_kind: kind }));
+export const unreadNotifications = async (h: string) => unwrap<number>(await med().rpc('unread_notifications', { p_household: h }));
+export const markNotificationsRead = async (h: string, ids: string[] | null) =>
+  unwrap<number>(await med().rpc('mark_notifications_read', { p_household: h, p_ids: ids }));
+
+// ---------- Chi phí theo người nhà ----------
+export interface MemberCostRow { member_id: string | null; member_name: string; bought: number; used_value: number; used_count: number; unpriced_count: number }
+export const memberCostReport = async (h: string, from: string, to: string) =>
+  num(unwrap<MemberCostRow[]>(await med().rpc('member_cost_report', { p_household: h, p_from: from, p_to: to })), ['bought', 'used_value']);

@@ -39,6 +39,7 @@ export default function Settings() {
         <a href={`#/thanh-vien/${ctx.member_id}`}>Hồ sơ của tôi</a>
       </div>
       <div className="card tight links">
+        <LinkRow href="#/thong-bao" icon="bell">Trung tâm thông báo</LinkRow>
         <LinkRow href="#/bao-cao" icon="chart">Báo cáo uống thuốc và chi tiêu</LinkRow>
         <LinkRow href="#/gia" icon="tag">Giá thuốc</LinkRow>
         {ctx.is_admin && <LinkRow href="#/sao-luu" icon="shield">Sao lưu và khôi phục</LinkRow>}

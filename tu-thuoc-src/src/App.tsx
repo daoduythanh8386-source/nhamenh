@@ -5,7 +5,7 @@ import { enableCabinet, getContext, type Ctx } from './lib/api';
 import { cacheClear, cachedFetch } from './lib/cache';
 import { friendlyError } from './lib/errors';
 import { AppContext, useApp } from './ctx';
-import { DbBlockedBanner, ErrorBoundary, ErrorBox, Loading, ToastProvider, useRoute, useToast } from './components/ui';
+import { DbBlockedBanner, ErrorBoundary, ErrorBox, Loading, ToastProvider, TopbarExtra, useRoute, useToast } from './components/ui';
 import { Icon, type IconName } from './components/icons';
 import Login from './pages/Login';
 import Setup from './pages/Setup';
@@ -26,6 +26,8 @@ import Reports from './pages/Reports';
 import Audit from './pages/Audit';
 import Backup from './pages/Backup';
 import Guide from './pages/Guide';
+import Notifications from './pages/Notifications';
+import { useUnread, useUnreadPolling } from './lib/notices';
 import { queueList, useAutoFlush, useQueue } from './lib/queue';
 
 export default function App() {
@@ -102,6 +104,7 @@ function Shell() {
   const onSent = useCallback((n: number) => toast(`Đã gửi ${n} ghi nhận lưu trên máy lên máy chủ.`), [toast]);
   useAutoFlush(ctx.user_id, onSent);
   const waiting = queue.filter((x) => x.state === 'pending').length;
+  useUnreadPolling(ctx.family_id);
   let page;
   switch (a) {
     case undefined: page = <Home />; break;
@@ -116,11 +119,13 @@ function Shell() {
     case 'nhat-ky': page = <Audit />; break;
     case 'sao-luu': page = <Backup />; break;
     case 'huong-dan': page = <Guide />; break;
+    case 'thong-bao': page = <Notifications />; break;
     case 'cai-dat': page = <Settings />; break;
     default: page = <Home />;
   }
   const active = a === 'nhap-kho' ? 'kho' : ['gia', 'bao-cao', 'nhat-ky', 'sao-luu', 'huong-dan'].includes(a ?? '') ? 'cai-dat' : a === 'viec' ? 'hom-nay' : a ?? '';
   return (
+    <TopbarExtra.Provider value={a === 'thong-bao' ? null : <Bell />}>
     <div className="app">
       {waiting > 0 && <a className="queue-pill" href="#/hom-nay" role="status">{waiting} ghi nhận đang chờ gửi</a>}
       {page}
@@ -132,5 +137,16 @@ function Shell() {
         ))}
       </div></nav>
     </div>
+    </TopbarExtra.Provider>
+  );
+}
+
+function Bell() {
+  const n = useUnread();
+  return (
+    <a className="bell" href="#/thong-bao" aria-label={n ? `Thông báo, ${n} chưa đọc` : 'Thông báo'}>
+      <Icon name="bell" size={20} />
+      {n > 0 && <span className="badge" aria-hidden="true">{n > 99 ? '99+' : n}</span>}
+    </a>
   );
 }

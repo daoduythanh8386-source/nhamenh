@@ -2,7 +2,7 @@
    - Trang: lấy mạng trước, mất mạng thì dùng bản đã lưu của CHÍNH Tủ thuốc.
    - Tệp tĩnh trong /tu-thuoc/: dùng bản lưu, đồng thời cập nhật nền.
    - Không lưu dữ liệu từ máy chủ khác (Supabase): dữ liệu offline do app tự lưu trong IndexedDB. */
-const CACHE = 'tu-thuoc-mxzglwu8';
+const CACHE = 'tu-thuoc-mxziff7n';
 // Bộ đọc chữ vỏ thuốc (~16 MB) chỉ tải khi dùng lần đầu, lưu riêng để không phải tải lại mỗi lần app cập nhật.
 // Đổi tên này khi thay phiên bản tesseract hoặc dữ liệu ngôn ngữ.
 const OCR_CACHE = 'tu-thuoc-ocr-v7';

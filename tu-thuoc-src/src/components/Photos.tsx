@@ -27,6 +27,18 @@ export function useSigned(paths: string[]) {
   return urls;
 }
 
+// Ảnh đại diện tròn; chưa có ảnh thì hiện chữ cái đầu của tên.
+export function Avatar({ path, name, size = 40 }: { path: string | null | undefined; name: string; size?: number }) {
+  const urls = useSigned(path ? [path] : []);
+  const url = path ? urls.get(path) : undefined;
+  const ini = name.trim().split(/\s+/).slice(-2).map((x) => x[0] ?? '').join('').toUpperCase() || '?';
+  return (
+    <span className="avatar" style={{ width: size, height: size, fontSize: Math.round(size * 0.38) }} aria-hidden="true">
+      {url ? <img src={url} alt="" decoding="async" /> : ini}
+    </span>
+  );
+}
+
 export function Thumb({ photo, size = 52 }: { photo: Photo | undefined; size?: number }) {
   const path = photo ? photo.thumb_path ?? photo.storage_path : null;
   const urls = useSigned(path ? [path] : []);
