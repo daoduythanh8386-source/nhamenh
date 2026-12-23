@@ -14,15 +14,15 @@ export const PATCHES = [
   ['chờ token', '"Content-Type":"application/json",...R2()}', '"Content-Type":"application/json",...await R2()}'],
   ['báo lỗi chưa đăng nhập', /if\(l\.status===401\)throw new Error\("(?:[^"\\]|\\.)*"\)/,
     esc('if(l.status===401)throw new Error("Bạn cần đăng nhập để hỏi trợ lý AI: mở Tủ thuốc, đăng nhập, rồi quay lại đây.")')],
-  ['quyền Tủ thuốc mặc định tắt', 'aiPermissions:{members:!0,tasks:!0,calendar:!0,education:!0,finance:!1}',
-    'aiPermissions:{members:!0,tasks:!0,calendar:!0,education:!0,finance:!1,medicine:!1}'],
-  ['gửi quyền Tủ thuốc', 'n={today:e,family:t.family.name};if(a.members&&', 'n={today:e,family:t.family.name};if(a.medicine&&(n.medicine=!0),a.members&&'],
-  ['ô bật quyền Tủ thuốc', /(\{key:"finance",label:"(?:[^"\\]|\\.)*"\})\]/,
-    `$1,{key:"medicine",label:"${esc('Tủ thuốc (tồn kho, hạn dùng, lịch uống hôm nay)')}"}]`],
+  // Câu hỏi và kết quả tra cứu trên máy (thuốc, chi tiêu) không được đi kèm khi hỏi AI ở câu sau.
+  ['đánh dấu tra cứu trên máy', 'v=(f,p)=>{h("user",f),h("assistant",p(),"local")}',
+    'v=(f,p)=>{h("user",f,"local"),h("assistant",p(),"local")},vt=async(f,p)=>{h("user",f,"local"),h("assistant",await window.NhaToiAI?.medicine(p)??"Ch\\u01B0a \\u0111\\u1ECDc \\u0111\\u01B0\\u1EE3c T\\u1EE7 thu\\u1ED1c.","local")}'],
+  ['không gửi tra cứu cho AI', 'n.filter(b=>b.source!=="system")', 'n.filter(b=>b.source!=="system"&&b.source!=="local")'],
+  ['nút tra cứu Tủ thuốc', /(\(0,V\.jsx\)\("button",\{className:"tab",onClick:\(\)=>v\("[^"]*",\(\)=>Rb\(t\)\),children:"[^"]*"\}\))\]/,
+    '$1,' + esc([['Thuốc còn trong tủ', 'stock'], ['Thuốc sắp hết hạn', 'expiry'], ['Lịch uống hôm nay', 'doses']]
+      .map(([t, k]) => `(0,V.jsx)("button",{className:"tab",onClick:()=>vt("${t}","${k}"),children:"${t}"})`).join(',')) + ']'],
   ['khung trạng thái', /children:a\?\(0,V\.jsxs\)\(V\.Fragment,\{children:\[.*?\]\}\):(?=\(0,V\.jsx\)\(V\.Fragment)/s,
-    esc('children:a?(0,V.jsxs)("p",{children:[(0,V.jsx)("strong",{children:"Trợ lý AI đã kết nối."})," Khi bạn hỏi, câu hỏi và các nhóm dữ liệu bạn cho phép ở cuối trang được gửi tới dịch vụ AI. Trợ lý chỉ trả lời, không sửa gì trong app, và không tư vấn liều thuốc.",window.NhaToiAI?.signedIn()?null:(0,V.jsx)("a",{className:"block mt-2 font-bold underline",href:"/tu-thuoc/",children:"Đăng nhập ở Tủ thuốc để bắt đầu hỏi"})]}):')],
-  ['câu gợi ý về thuốc', /("H\\u00F4m nay gia \\u0111\\u00ECnh c\\u1EA7n l\\u00E0m g\\u00EC\?"|"H\\xF4m nay gia \\u0111\\xECnh c\\u1EA7n l\\xE0m g\\xEC\?")\]/,
-    `$1,"${esc('Thuốc nào trong tủ sắp hết hạn?')}","${esc('Hôm nay còn ai chưa uống thuốc?')}"]`],
+    esc('children:a?(0,V.jsxs)("p",{children:[(0,V.jsx)("strong",{children:"Trợ lý AI đã kết nối."})," Đây là Google Gemini bản miễn phí: Google được dùng câu hỏi và các nhóm dữ liệu bạn bật ở cuối trang để cải tiến sản phẩm, và có thể có người đọc. Đừng gõ thông tin riêng tư hay bệnh tật. Dữ liệu Tủ thuốc không gửi cho Google. Trợ lý không tư vấn liều thuốc.",window.NhaToiAI?.signedIn()?null:(0,V.jsx)("a",{className:"block mt-2 font-bold underline",href:"/tu-thuoc/",children:"Đăng nhập ở Tủ thuốc để bắt đầu hỏi"})]}):')],
 ];
 
 export function patchBundle(src, endpoint) {

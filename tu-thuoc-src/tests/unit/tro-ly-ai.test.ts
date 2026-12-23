@@ -1,30 +1,20 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { cleanMessages, handle, type ChatMessage, type Deps } from '../../supabase/functions/tro-ly-ai/core';
+import { AskLimitError, cleanMessages, handle, type ChatMessage, type Deps } from '../../supabase/functions/tro-ly-ai/core';
 // @ts-expect-error tệp .mjs không có khai báo kiểu
 import { patchBundle } from '../../scripts/noi-ai.mjs';
 
-const TABLES: Record<string, unknown[]> = {
-  medicines: [{ id: 'p', name: 'Paracetamol', strength: '500 mg', base_unit: 'viên' }],
-  cabinets: [{ id: 'k', name: 'Tủ bếp' }],
-  batch_stock: [
-    { medicine_id: 'p', cabinet_id: 'k', available: '12', effective_expiry_date: '2027-01-05' },
-    { medicine_id: 'p', cabinet_id: 'k', available: '4', effective_expiry_date: '2026-12-01' },
-    { medicine_id: 'p', cabinet_id: 'k', available: '0', effective_expiry_date: '2028-01-01' }],
-};
-const DOSE = { member_name: 'Bà', medicine_name: 'Paracetamol', scheduled_at: '2026-12-23T00:30:00Z', planned_qty: '1', base_unit: 'viên', status: 'pending', log_status: null, log_reason: 'BÍ MẬT' };
 function setup(over: { ctx?: object | null; turns?: number; ask?: Deps['ask'] } = {}) {
   const calls: string[] = [], asked: { system: string; messages: ChatMessage[] }[] = [];
   const ok = (data: unknown) => Promise.resolve({ data, error: null });
-  const ctx = over.ctx === undefined ? { user_id: 'u', family_id: 'f', cabinet_enabled: true } : over.ctx;
+  const ctx = over.ctx === undefined ? { user_id: 'u', family_id: 'f', family_role: 'owner' } : over.ctx;
   const deps: Deps = {
     dailyLimit: 3, now: () => new Date('2026-12-22T18:00:00Z'),
     ask: over.ask ?? (async (system, messages) => { asked.push({ system, messages }); return ' Xong '; }),
     userClient: () => ({
       rpc: (fn) => { calls.push(fn); return ok(over.turns ?? 1); },
       schema: () => ({
-        rpc: (fn) => { calls.push(fn); return fn === 'my_context' ? (ctx ? ok(ctx) : Promise.resolve({ data: null, error: { message: 'JWT expired' } })) : ok(fn === 'day_doses' ? [DOSE] : []); },
-        from: (t) => ({ select: () => { calls.push(t); return ok(TABLES[t]); } }),
+        rpc: (fn) => { calls.push(fn); return fn === 'my_context' ? (ctx ? ok(ctx) : Promise.resolve({ data: null, error: { message: 'JWT expired' } })) : ok([]); },
       }),
     }),
   };
@@ -52,19 +42,20 @@ describe('máy chủ trợ lý AI', () => {
     expect(r.status).toBe(429); expect((await r.json()).error).toContain('3 câu'); expect(s.asked).toEqual([]);
     expect((await setup({ turns: 3 }).post()).status).toBe(200);
   });
-  it('không bật quyền Tủ thuốc thì không đọc và không gửi dữ liệu thuốc', async () => {
-    const s = setup(); await s.post({ tasks: [{ title: 'Đổ rác' }] });
-    expect(s.calls).toEqual(['my_context', 'ai_take_turn']);
-    expect(s.asked[0].system).toContain('Đổ rác'); expect(s.asked[0].system).not.toContain('Paracetamol');
+  it('thành viên thường (có thể là trẻ em): 403, không gọi AI', async () => {
+    const m = setup({ ctx: { user_id: 'u', family_id: 'f', family_role: 'member' } });
+    expect((await m.post()).status).toBe(403); expect(m.asked).toEqual([]);
+    expect((await setup({ ctx: { user_id: 'u', family_id: 'f', family_role: 'admin' } }).post()).status).toBe(200);
   });
-  it('bật quyền: tính đúng số còn dùng được, lô hết hạn, giờ Việt Nam', async () => {
-    const s = setup(); await s.post({ medicine: true });
-    const facts = JSON.parse(s.asked[0].system.split('DỮ LIỆU (JSON):\n')[1]);
-    expect(facts.today).toBe('2026-12-23');
-    expect(facts.tu_thuoc.thuoc[0]).toMatchObject({ ten: 'Paracetamol', con_dung_duoc: 12 });
-    expect(facts.tu_thuoc.thuoc[0].lo.map((l: any) => l.da_het_han)).toEqual([false, true]);
-    expect(facts.tu_thuoc.lich_uong_hom_nay[0]).toMatchObject({ nguoi: 'Bà', gio: '07:30', trang_thai: 'pending' });
-    expect(s.asked[0].system).not.toContain('BÍ MẬT');
+  it('chỉ gửi nhóm đã biết: bỏ dữ liệu thuốc, ngày sinh, chi họ', async () => {
+    const s = setup();
+    await s.post({ tasks: [{ title: 'Đổ rác' }], members: [{ name: 'Bà', birth: '1950-01-02', branch: 'CHI-X' }], medicine: true, tu_thuoc: 'Paracetamol' });
+    expect(s.calls).toEqual(['my_context', 'ai_take_turn']);
+    expect(JSON.parse(s.asked[0].system.split('DỮ LIỆU (JSON):\n')[1])).toEqual({ tasks: [{ title: 'Đổ rác' }], members: [{ name: 'Bà' }], today: '2026-12-23' });
+  });
+  it('Google hết lượt miễn phí: 429 kèm lời giải thích', async () => {
+    const r = await setup({ ask: async () => { throw new AskLimitError(); } }).post();
+    expect(r.status).toBe(429); expect((await r.json()).error).toContain('hết lượt miễn phí');
   });
   it('luôn kèm quy tắc không tư vấn liều', async () => {
     const s = setup(); await s.post(); expect(s.asked[0].system).toContain('Không tư vấn liều');

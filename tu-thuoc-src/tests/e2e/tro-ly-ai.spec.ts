@@ -24,7 +24,7 @@ test('AI1 chưa đăng nhập: có lối đăng nhập và báo lỗi dễ hiể
   await expect(page.getByText('Bạn cần đăng nhập để hỏi trợ lý AI')).toBeVisible();
 });
 
-test('AI2 đã đăng nhập: trả lời được, chưa bật quyền thì không gửi dữ liệu thuốc', async ({ page }) => {
+test('AI2 đã đăng nhập: trả lời được', async ({ page }) => {
   await signUp(page, EMAIL);
   await page.waitForFunction(() => localStorage.getItem('tu-thuoc.auth') !== null);
   const [u] = await sql('select id from auth.users where email = $1', [EMAIL]);
@@ -37,17 +37,27 @@ test('AI2 đã đăng nhập: trả lời được, chưa bật quyền thì kh�
   await expect(page.getByRole('link', { name: 'Đăng nhập ở Tủ thuốc để bắt đầu hỏi' })).toHaveCount(0);
   await ask(page, 'Trong tủ còn thuốc gì?');
   await expect(page.getByText('AI GIẢ:')).toBeVisible();
-  await expect(page.getByText('Thuốc thử AI')).toHaveCount(0);
 });
 
-test('AI3 bật quyền Tủ thuốc: tra được số còn lại', async ({ page }) => {
+test('AI3 tra cứu Tủ thuốc trên máy, không gửi cho dịch vụ AI', async ({ page }) => {
   await login(page);
+  const sent: string[] = [];
+  page.on('request', (r) => { if (r.url().includes('/functions/v1/')) sent.push(r.postData() ?? ''); });
   await page.goto('/#/ai');
-  const box = page.getByLabel(/^Tủ thuốc \(tồn kho/);
-  await expect(box).not.toBeChecked();
-  await box.check();
-  await ask(page, 'Trong tủ còn thuốc gì?');
-  await expect(page.getByText(/"ten":"Thuốc thử AI".*"con_dung_duoc":7/)).toBeVisible();
+  await page.getByRole('button', { name: 'Thuốc còn trong tủ' }).click();
+  await expect(page.getByText('• Thuốc thử AI: 7 viên')).toBeVisible();
+  await page.getByRole('button', { name: 'Thuốc sắp hết hạn' }).click();
+  await expect(page.getByText(/• Thuốc thử AI \(.+\): hết hạn \d\d\/\d\d\/\d{4}/)).toBeVisible();
+  await page.getByRole('button', { name: 'Lịch uống hôm nay' }).click();
+  await expect(page.getByText('Hôm nay không có lịch uống thuốc nào.')).toBeVisible();
+  expect(sent).toEqual([]);
+  // Hỏi AI ngay sau đó: kết quả tra cứu vừa hiện không được đi kèm.
+  await ask(page, 'Chào');
+  await expect(page.getByText('AI GIẢ:')).toBeVisible();
+  const posts = sent.filter(Boolean);
+  expect(posts).toHaveLength(1);
+  expect(posts[0]).not.toContain('Thuốc thử AI');
+  expect(JSON.parse(posts[0]).messages).toEqual([{ role: 'user', content: 'Chào' }]);
 });
 
 test('AI4 phiên hết hạn thì tự gia hạn', async ({ page }) => {
