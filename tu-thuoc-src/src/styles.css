@@ -199,3 +199,11 @@ button.chip { border: 0; font: inherit; cursor: pointer; }
 .vimg.zin { place-items: start; touch-action: pan-x pan-y; cursor: zoom-out; }
 .vimg img { display: block; user-select: none; -webkit-user-drag: none; image-rendering: auto; }
 .vload { position: absolute; left: 50%; top: 64px; transform: translateX(-50%); font-size: 0.8rem; background: rgb(255 255 255 / 0.15); padding: 4px 10px; border-radius: 999px; }
+/* Đọc vỏ thuốc */
+.scan { display: grid; gap: 8px; padding: 12px; border: 1px dashed var(--leaf-100); border-radius: var(--radius-sm); background: var(--leaf-50); }
+.scan-prog { display: grid; gap: 6px; font-size: 0.85rem; color: var(--leaf-800); }
+.scan-prog .bar { height: 8px; border-radius: 999px; background: #fff; overflow: hidden; }
+.scan-prog .bar i { display: block; height: 100%; background: var(--leaf-600); transition: width .2s; }
+.scan-review { display: grid; gap: 10px; }
+.scan-row { display: grid; gap: 4px; background: #fff; border-radius: 12px; padding: 8px 10px; border: 1px solid var(--slate-200); }
+.scan-row.low { border-color: var(--amber-600); background: var(--amber-50); }
