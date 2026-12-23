@@ -9,6 +9,7 @@ Không cần cài đặt hay build – chỉ cần đưa các file này lên Git
 | `index.html` | Trang chính (định tuyến kiểu `#/`, chạy được cả ở thư mục con) |
 | `404.html` | Bản sao `index.html` cho GitHub Pages |
 | `assets/` | JS, CSS đã build |
+| `assets/nha-toi-ui-*.css` | Giao diện đồng bộ với Tủ thuốc, đặt chồng lên CSS đã build. Đổi nội dung thì đổi luôn mã trong tên tệp (bộ nhớ đệm 1 năm) và dòng nạp ở `index.html`, `404.html`. Xoá dòng nạp đó là về giao diện cũ |
 | `icons/`, `manifest.webmanifest`, `sw.js` | Icon, cài lên màn hình điện thoại (PWA), chạy khi mất mạng |
 | `.nojekyll` | Để GitHub Pages phục vụ nguyên file |
 | `vercel.json` | Cấu hình cache khi chạy trên Vercel (thay cho `netlify.toml`) |
