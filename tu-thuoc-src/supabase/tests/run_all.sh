@@ -20,6 +20,7 @@ $P -d tuthuoc -f supabase/tests/test_anh.sql
 $P -d tuthuoc -f supabase/tests/test_khoi_phuc_anh.sql
 $P -d tuthuoc -f supabase/tests/test_thong_bao.sql
 $P -d tuthuoc -f supabase/tests/test_chi_phi_nguoi.sql
+$P -d tuthuoc -f supabase/tests/test_anh_dai_dien.sql
 run_db
 $P -d tuthuoc -f supabase/tests/test_tu_thuoc.sql >/dev/null
 bash supabase/tests/test_concurrency.sh | tail -1

@@ -7,7 +7,7 @@ export interface Ctx {
   display_name: string | null; is_admin: boolean;
   settings: { timezone: string; low_stock_days: number; alert_times: string[]; expiry_warn_days: number } | null;
 }
-export interface Member { id: string; household_id: string; user_id: string | null; display_name: string; birth_date: string | null; notes: string | null; role: 'admin' | 'member'; active: boolean; family_member_id: string | null }
+export interface Member { id: string; household_id: string; user_id: string | null; display_name: string; birth_date: string | null; notes: string | null; role: 'admin' | 'member'; active: boolean; family_member_id: string | null; avatar_path?: string | null }
 export interface Cabinet { id: string; household_id: string; kind: 'personal' | 'shared' | 'reserve'; owner_member_id: string | null; name: string }
 export interface Medicine {
   id: string; household_id: string; name: string; active_ingredient: string | null; strength: string | null; dosage_form: string | null;

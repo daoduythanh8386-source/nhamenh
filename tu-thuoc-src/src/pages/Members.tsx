@@ -6,6 +6,7 @@ import { useQuery } from '../lib/useQuery';
 import { friendlyError } from '../lib/errors';
 import { fmtDate } from '../lib/format';
 import { ErrorBox, Field, Loading, Modal, Page, Stale, useOnline, useToast } from '../components/ui';
+import { Avatar } from '../components/Photos';
 
 export default function Members() {
   const { ctx } = useApp();
@@ -30,6 +31,7 @@ export default function Members() {
       <div className="card"><div className="list">
         {(members.data ?? []).map((m) => (
           <a key={m.id} className="item" href={`#/thanh-vien/${m.id}`}>
+            <Avatar path={m.avatar_path} name={m.display_name} size={42} />
             <div className="grow"><b>{m.display_name}</b>{m.id === ctx.member_id && <span className="muted"> (bạn)</span>}
               <div className="muted">{m.user_id ? 'Có tài khoản' : 'Không có tài khoản (admin quản lý)'}{m.active ? '' : ' · đã khoá'}</div></div>
             {m.role === 'admin' && <span className="badge blue">Quản trị</span>}

@@ -10,18 +10,23 @@ export const JSON_NAME = 'sao-luu.json';
 const PHOTO_DIR = 'anh/';
 
 interface PhotoRow { medicine_id: string; storage_path: string; thumb_path: string | null }
-type Backup = { data?: { medicine_photos?: PhotoRow[]; households?: { id: string }[] } } & Record<string, unknown>;
+type Backup = { data?: { medicine_photos?: PhotoRow[]; households?: { id: string }[]; members?: { avatar_path?: string | null }[] } } & Record<string, unknown>;
 const photosOf = (b: unknown): PhotoRow[] => {
   const p = (b as Backup)?.data?.medicine_photos;
   return Array.isArray(p) ? p : [];
 };
 const pathsOf = (r: PhotoRow) => [r.storage_path, ...(r.thumb_path ? [r.thumb_path] : [])];
+// Ảnh đại diện người nhà (đường dẫn nằm ngay trên dòng thành viên).
+const avatarsOf = (b: unknown): string[] => {
+  const m = (b as Backup)?.data?.members;
+  return Array.isArray(m) ? m.map((x) => x?.avatar_path).filter((x): x is string => typeof x === 'string' && x.includes('/anh-dai-dien/')) : [];
+};
 
 export type Progress = (done: number, total: number) => void;
 
 export async function buildZip(backup: unknown, onProgress?: Progress): Promise<{ blob: Blob; photos: number; missing: number }> {
   const rows = photosOf(backup);
-  const paths = rows.flatMap(pathsOf);
+  const paths = [...rows.flatMap(pathsOf), ...avatarsOf(backup)];
   const parts: Uint8Array[] = [];
   let fail: unknown = null;
   const zip = new Zip((err, chunk) => { if (err) fail = err; else parts.push(chunk); });
@@ -81,7 +86,9 @@ export async function uploadMissingPhotos(household: string, b: BackupFile, onPr
   if (!b.files) return out;
   const src = (b.data as Backup)?.data?.households?.[0]?.id;
   const rows = photosOf(forRestore(b));
-  const paths = rows.flatMap(pathsOf).filter((p) => b.files!.has(p));
+  // Ảnh đại diện chỉ tải lại khi khôi phục vào chính gia đình đó (sang gia đình mới thì người nhà tự đặt lại ảnh).
+  const avatars = !src || src === household ? avatarsOf(b.data) : [];
+  const paths = [...rows.flatMap(pathsOf), ...avatars].filter((p) => b.files!.has(p));
   const st = supabase.storage.from(BUCKET);
   let done = 0;
   onProgress?.(0, paths.length);

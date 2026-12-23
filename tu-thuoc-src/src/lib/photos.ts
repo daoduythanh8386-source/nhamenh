@@ -104,3 +104,33 @@ export async function signedUrls(paths: string[]): Promise<Map<string, string>> 
   for (const p of paths) { const s = signed.get(p); if (s) out.set(p, s.url); }
   return out;
 }
+
+// ---------- Ảnh đại diện người nhà ----------
+// Cắt vuông ở giữa, 512px, JPEG 88%: đủ nét cho ảnh tròn trên màn hình mật độ cao, nhẹ để tải nhanh. Vẽ lại nên xoá thông tin GPS.
+export const AVATAR_PX = 512;
+export async function uploadAvatar(household: string, memberId: string, file: File, oldPath: string | null): Promise<string> {
+  if (!file.type.startsWith('image/') && !/\.(jpe?g|png|webp|heic|heif)$/i.test(file.name)) throw new Error('Tệp này không phải ảnh.');
+  const im = await decode(file);
+  const { w, h } = dims(im);
+  const side = Math.min(w, h);
+  const c = document.createElement('canvas');
+  c.width = c.height = Math.min(AVATAR_PX, side);
+  const g = c.getContext('2d')!;
+  g.imageSmoothingQuality = 'high';
+  g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+  g.drawImage(im, (w - side) / 2, (h - side) / 2, side, side, 0, 0, c.width, c.height);
+  if ('close' in im) im.close();
+  const blob: Blob = await new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('Không xử lý được ảnh này.'))), 'image/jpeg', 0.88));
+  const path = `${household}/anh-dai-dien/${memberId}/${crypto.randomUUID()}.jpg`;
+  const st = supabase.storage.from(BUCKET);
+  const up = await st.upload(path, blob, { contentType: 'image/jpeg', upsert: false, cacheControl: '3600' });
+  if (up.error) throw new Error(up.error.message);
+  try { unwrap(await med().rpc('set_member_avatar', { p_member: memberId, p_path: path })); }
+  catch (e) { await st.remove([path]); throw e; }
+  if (oldPath) await st.remove([oldPath]).catch(() => undefined); // ảnh cũ: xoá nếu được (không được thì để lại, không lỗi)
+  return path;
+}
+export async function removeAvatar(memberId: string, oldPath: string | null) {
+  unwrap(await med().rpc('set_member_avatar', { p_member: memberId, p_path: null }));
+  if (oldPath) await supabase.storage.from(BUCKET).remove([oldPath]).catch(() => undefined);
+}

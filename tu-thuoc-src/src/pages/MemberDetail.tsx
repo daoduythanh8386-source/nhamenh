@@ -4,12 +4,15 @@ import { getHealth, grantPermission, revokePermission, saveHealth, setMyName, up
 import { useCabinets, useMembers, usePermissions } from '../lib/data';
 import { friendlyError } from '../lib/errors';
 import { ErrorBox, Field, LEVEL_LABEL, Loading, Modal, Page, useOnline, useToast } from '../components/ui';
+import { Avatar } from '../components/Photos';
+import { removeAvatar, uploadAvatar } from '../lib/photos';
 
 export default function MemberDetail({ id }: { id: string }) {
   const { ctx, reload: reloadCtx } = useApp();
   const members = useMembers(), perms = usePermissions(), cabs = useCabinets();
   const online = useOnline();
   const toast = useToast();
+  const [avBusy, setAvBusy] = useState(false);
   const [modal, setModal] = useState<'name' | 'grant' | 'health' | null>(null);
   const m = members.data?.find((x) => x.id === id);
   if (members.loading && !members.data) return <Page title="Thành viên" back="thanh-vien"><Loading /></Page>;
@@ -20,6 +23,16 @@ export default function MemberDetail({ id }: { id: string }) {
   const myCabinet = (cabs.data ?? []).find((c) => c.kind === 'personal' && c.owner_member_id === id);
   const canHealth = isMe || ctx.is_admin || (perms.data ?? []).some((p) => p.grantee_member_id === ctx.member_id && p.subject_member_id === id && p.can_view_health);
 
+  const setAvatar = async (f: File) => {
+    setAvBusy(true);
+    try { await uploadAvatar(ctx.family_id!, id, f, m.avatar_path ?? null); toast('Đã đổi ảnh đại diện.'); members.reload(); }
+    catch (e) { toast(friendlyError(e), 'error'); } finally { setAvBusy(false); }
+  };
+  const clearAvatar = async () => {
+    setAvBusy(true);
+    try { await removeAvatar(id, m.avatar_path ?? null); toast('Đã bỏ ảnh đại diện.'); members.reload(); }
+    catch (e) { toast(friendlyError(e), 'error'); } finally { setAvBusy(false); }
+  };
   const patch = async (p: Partial<Member>, msg: string) => {
     try { await updateMember(id, p); toast(msg); members.reload(); if (isMe) reloadCtx(); } catch (e) { toast(friendlyError(e), 'error'); }
   };
@@ -27,6 +40,17 @@ export default function MemberDetail({ id }: { id: string }) {
   return (
     <Page title={m.display_name} back="thanh-vien">
       <section className="card tight">
+        <div className="row" style={{ gap: 14 }}>
+          <Avatar path={m.avatar_path} name={m.display_name} size={84} />
+          {online && (isMe || ctx.is_admin) && (
+            <div className="row wrap">
+              <label className={`btn sm${avBusy ? ' disabled' : ''}`}>{m.avatar_path ? 'Đổi ảnh đại diện' : 'Thêm ảnh đại diện'}
+                <input type="file" accept="image/*" data-testid="avatar-input" hidden disabled={avBusy}
+                  onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void setAvatar(f); }} /></label>
+              {m.avatar_path && <button className="btn sm" disabled={avBusy} onClick={() => void clearAvatar()}>Bỏ ảnh</button>}
+            </div>
+          )}
+        </div>
         <div className="row wrap">
           {m.role === 'admin' && <span className="badge blue">Quản trị</span>}
           <span className="badge">{m.user_id ? 'Có tài khoản' : 'Không có tài khoản'}</span>
