@@ -32,8 +32,8 @@ body { background: #f6f8fa; -webkit-font-smoothing: antialiased; }
 /* --nt-bu: dải bù phía dưới ở cỡ màn hình hẹp để chữ và nút không đè lên tranh. */
 /* Tranh đầu trang chủ: nhà mái Thái, sân rộng, VF 9 và gia đình. Có hai bản: điện thoại và màn hình rộng. */
 #root header.relative { --nt-bu: 0px; height: calc(69vw + 26px + var(--nt-bu) + env(safe-area-inset-top)); overflow: visible; border-radius: 0 0 1.5rem 1.5rem;
-  background: url(./tranh-dau-trang-dien-thoai-5e3036bb.svg) center bottom var(--nt-bu) / 104% auto no-repeat, linear-gradient(#047857 50%, #064e3b 50%); }
-@media (min-width: 480px) { #root header.relative { height: calc(min(41.7vw, 300px) + 24px + var(--nt-bu) + env(safe-area-inset-top)); background-image: url(./tranh-dau-trang-may-tinh-6e6fa533.svg), linear-gradient(#047857 50%, #064e3b 50%); background-size: 278vw auto, auto; } }
+  background: url(./tranh-dau-trang-dien-thoai-0fe22969.svg) center bottom var(--nt-bu) / 104% auto no-repeat, linear-gradient(#047857 50%, #064e3b 50%); }
+@media (min-width: 480px) { #root header.relative { height: calc(min(41.7vw, 300px) + 24px + var(--nt-bu) + env(safe-area-inset-top)); background-image: url(./tranh-dau-trang-may-tinh-5c83924f.svg), linear-gradient(#047857 50%, #064e3b 50%); background-size: 278vw auto, auto; } }
 @media (min-width: 720px) { #root header.relative { height: calc(300px + env(safe-area-inset-top)); background-size: max(2000px, 100%) auto, auto; } }
 @media (max-width: 379px) { #root header.relative { --nt-bu: 22px; } #root header.relative > p { font-size: 0.75rem !important; white-space: nowrap; } }
 @media (min-width: 480px) and (max-width: 719px) { #root header.relative { --nt-bu: 20px; } }
