@@ -1,3 +1,7 @@
 # Chỉ cấu hình cho Edge Function của Tủ thuốc. Bộ lập lịch gọi bằng mã x-cron-secret, không dùng JWT người dùng.
 [functions.nhac-thuoc]
 verify_jwt = false
+
+# Trợ lý AI: app gửi token người dùng; hàm tự kiểm tra qua my_context (cần nhận cả yêu cầu OPTIONS của trình duyệt).
+[functions.tro-ly-ai]
+verify_jwt = false

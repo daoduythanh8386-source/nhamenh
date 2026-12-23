@@ -9,6 +9,8 @@ import crypto from 'node:crypto';
 import pg from 'pg';
 import fs from 'node:fs';
 import pathMod from 'node:path';
+import { createClient } from '@supabase/supabase-js';
+import { handle } from '../supabase/functions/tro-ly-ai/core.ts';
 
 const PORT = Number(process.env.PORT || 54321);
 const SECRET = process.env.JWT_SECRET || 'chi-dung-khi-phat-trien';
@@ -357,6 +359,19 @@ async function storage(req, res, path, url) {
   }
 }
 
+// ---------- Edge Function tro-ly-ai: chạy mã thật, chỉ thay dịch vụ AI bằng câu trả lời giả ----------
+// Câu trả lời giả là phần DỮ LIỆU mà AI thật sẽ nhận, để kiểm thử thấy đúng những gì được gửi đi.
+async function troLyAi(req, res) {
+  const r = await handle(new Request(`http://localhost:${PORT}${req.url}`, {
+    method: req.method, headers: { authorization: req.headers.authorization ?? '' }, body: req.method === 'POST' ? await rawBody(req) : undefined,
+  }), {
+    dailyLimit: Number(process.env.AI_DAILY_LIMIT || 5),
+    ask: async (system) => `AI GIẢ: ${system.split('DỮ LIỆU (JSON):\n')[1]}`,
+    userClient: (token) => createClient(`http://localhost:${PORT}`, 'anon-dev', { auth: { persistSession: false, autoRefreshToken: false }, global: { headers: { Authorization: `Bearer ${token}` } } }),
+  });
+  return send(res, r.status, await r.json());
+}
+
 const server = http.createServer(async (req, res) => {
   if (req.method === 'OPTIONS') return send(res, 204);
   const url = new URL(req.url, `http://localhost:${PORT}`);
@@ -364,6 +379,7 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname.startsWith('/auth/v1/')) return await auth(req, res, url.pathname.slice(9), url);
     if (url.pathname.startsWith('/rest/v1/')) return await rest(req, res, url.pathname.slice(9), url);
     if (url.pathname.startsWith('/storage/v1/')) return await storage(req, res, url.pathname.slice(12), url);
+    if (url.pathname === '/functions/v1/tro-ly-ai') return await troLyAi(req, res);
     if (url.pathname === '/health') return send(res, 200, { ok: true });
     send(res, 404, { message: 'not found' });
   } catch (e) {
